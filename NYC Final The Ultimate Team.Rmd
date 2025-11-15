@@ -1,0 +1,3200 @@
+---
+title: "Nyc 2023"
+output:
+  html_document:
+    df_print: paged
+  html_notebook: default
+  pdf_document: default
+---
+
+
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(arrow)
+library(tidyr)
+library(randomForest)
+```
+This script processes NYC Yellow Taxi trip data for the year 2023. The data is stored in monthly Parquet files.
+
+The following steps are performed:
+```{r}
+
+# 1. Install and load the 'arrow' package to read Parquet files.
+
+install.packages('arrow')
+
+# 2. Read the monthly Parquet files into separate data frames (df1 to df12).
+
+df1 <- read_parquet('yellow_tripdata_2023-01.parquet')
+df2 <- read_parquet('yellow_tripdata_2023-02.parquet')
+df3 <- read_parquet('yellow_tripdata_2023-03.parquet')
+df4 <- read_parquet('yellow_tripdata_2023-04.parquet')
+df5 <- read_parquet('yellow_tripdata_2023-05.parquet')
+df6 <- read_parquet('yellow_tripdata_2023-06.parquet')
+df7 <- read_parquet('yellow_tripdata_2023-07.parquet')
+df8 <- read_parquet('yellow_tripdata_2023-08.parquet')
+df9 <- read_parquet('yellow_tripdata_2023-09.parquet')
+df10 <- read_parquet('yellow_tripdata_2023-10.parquet')
+df11 <- read_parquet('yellow_tripdata_2023-11.parquet')
+df12 <- read_parquet('yellow_tripdata_2023-12.parquet')
+
+# 3. Rename all columns to lowercase for consistency.
+
+df1<- rename_with(df1, tolower)
+df2<- rename_with(df2, tolower)
+df3<- rename_with(df3, tolower)
+df4<- rename_with(df4, tolower)
+df5<- rename_with(df5, tolower)
+df6<- rename_with(df6, tolower)
+df7<- rename_with(df7, tolower)
+df8<- rename_with(df8, tolower)
+df9<- rename_with(df9, tolower)
+df10<- rename_with(df10, tolower)
+df11<- rename_with(df11, tolower)
+df12<- rename_with(df12, tolower)
+
+# 4. Remove rows with missing values (NA) from each data frame.
+
+df1<- na.omit(df1)
+df2<- na.omit(df2)
+df3<- na.omit(df3)
+df4<- na.omit(df4)
+df5<- na.omit(df5)
+df6<- na.omit(df6)
+df7<- na.omit(df7)
+df8<- na.omit(df8)
+df9<- na.omit(df9)
+df10<- na.omit(df10)
+df11<- na.omit(df11)
+df12<- na.omit(df12)
+
+# 5. Filter rows to include only those with pickup dates in the year 2023.
+df1 <- df1 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+
+df2 <- df2 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df3 <- df3 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df4 <- df4 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df5 <- df5 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df6 <- df6 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df7 <- df7 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df8 <- df8 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df9 <- df9 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df10 <- df10 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df11 <- df11 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+df12 <- df12 %>%
+  filter(format(tpep_pickup_datetime, "%Y") == "2023")
+
+# 6. Remove duplicate rows based on the combination of 'tpep_dropoff_datetime' and 'tpep_pickup_datetime'.
+df1 <- df1[!duplicated(df1[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df2 <- df2[!duplicated(df2[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df3 <- df3[!duplicated(df3[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df4 <- df4[!duplicated(df4[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df5 <- df5[!duplicated(df5[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df6 <- df6[!duplicated(df6[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df7 <- df7[!duplicated(df7[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df8 <- df8[!duplicated(df8[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df9 <- df9[!duplicated(df9[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df10 <- df10[!duplicated(df10[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df11 <- df11[!duplicated(df11[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+df12 <- df12[!duplicated(df12[ , c("tpep_dropoff_datetime","tpep_pickup_datetime")]),]
+
+# 7. Filter rows to include only those with a positive 'total_amount'.
+df1 <- df1%>%
+  filter(df1$total_amount>0)
+df2 <- df2%>%
+  filter(total_amount>0)
+df3 <- df3%>%
+  filter(total_amount>0)
+df4 <- df4%>%
+  filter(total_amount>0)
+df5 <- df5%>%
+  filter(total_amount>0)
+df6 <- df6%>%
+  filter(total_amount>0)
+df7 <- df7%>%
+  filter(total_amount>0)
+df8 <- df8%>%
+  filter(total_amount>0)
+df9 <- df9%>%
+  filter(total_amount>0)
+df10 <- df10%>%
+  filter(total_amount>0)
+df11 <- df11%>%
+  filter(total_amount>0)
+df12 <- df12%>%
+  filter(total_amount>0)
+
+
+# 8. Combine all monthly data frames into a single data frame (df).
+df <- rbind(df1,df2)
+df <- rbind(df,df3)
+df <- rbind(df,df4)
+df <- rbind(df,df5)
+df <- rbind(df,df6)
+df <- rbind(df,df7)
+df <- rbind(df,df8)
+df <- rbind(df,df9)
+df <- rbind(df,df10)
+df <- rbind(df,df11)
+df <- rbind(df,df12)
+
+# 9. Add a new column 'date_only' to extract the date part from 'tpep_pickup_datetime'.
+
+df <- df %>%
+  mutate(date_only = as.Date(tpep_pickup_datetime))
+```
+
+The final data frame (df) contains cleaned and combined NYC Yellow Taxi trip data for the entire year 2023.
+
+
+#Sampled data
+
+Let's sample 5% of the data grouped by 'date_only' to get a random subset for analysis.
+We'll visualize the distribution of the 'tpep_pickup_datetime' to understand its patterns over time.
+
+
+```{r}
+sampled_data <- df %>%
+  group_by(date_only) %>%
+  sample_frac(0.05)
+
+sampled_data %>% 
+  ggplot(aes(tpep_pickup_datetime)) +
+  geom_freqpoly(binwidth = 86400)
+```
+
+Let's save this sampled data into a CSV file so we can access it later for further analysis.
+```{r}
+write.csv(sampled_data,"taxicab1.csv", row.names = FALSE)
+```
+
+
+#Section 1: Data Quality and Discovery 
+Let's install the necessary packages so we can manipulate and visualize the data effectively.
+
+```{r}
+# install.packages(c("dplyr", "ggplot2","tidyr"))
+
+```
+
+```{r}
+library(dplyr)
+library(ggplot2)
+library(readr)
+library(tidyr)
+library(lubridate)
+
+taxicab1 <- read_csv("taxicab1.csv") 
+# Upload del file salvato precedentemente
+
+```
+
+## Variables
+
+Let's check the first few rows of the data to understand its structure and the variables we have.
+
+```{r}
+head(taxicab1)
+```
+
+ We need to check for any missing values in the data to identify potential issues.
+
+```{r}
+summary(taxicab1)
+
+```
+
+We will remove any duplicate rows to ensure the data is unique and free from repetition.
+```{r}
+taxicab1_clean <- taxicab1 %>% 
+  distinct()
+```
+
+
+Let's ensure the pickup time is always before the dropoff time and that the pickup
+is not at the same time as the drop off. If that's not the case, we'll remove those rows.
+
+```{r}
+taxicab1_clean$tpep_dropoff_datetime <- as.POSIXct(taxicab1_clean$tpep_dropoff_datetime, format="%Y-%m-%d %H:%M:%S")
+taxicab1_clean$tpep_pickup_datetime <- as.POSIXct(taxicab1_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S")
+
+taxicab1_clean$date_only <- as.Date(taxicab1_clean$date_only)
+taxicab1_clean <- taxicab1_clean %>%
+  filter(date_only>"2022-12-31")
+taxicab1_clean <- taxicab1_clean %>% 
+  filter(tpep_pickup_datetime <= tpep_dropoff_datetime)
+taxicab1_clean <- taxicab1_clean %>% 
+  filter(tpep_pickup_datetime != tpep_dropoff_datetime)
+
+```
+
+
+
+Remove Outliers:
+Filter out unrealistic values in trip_distance and total_amount:
+
+```{r}
+taxicab1_clean <- taxicab1_clean %>%
+  filter(trip_distance > 0.01 & trip_distance < 100) %>%
+  filter(total_amount > 0 & total_amount < 800)
+
+```
+
+We'll filter out any outliers in 'trip_distance' to remove any unrealistic values (like distances greater than 100 miles).
+
+If there are missing values in 'fare_amount', we'll replace them with the median value to avoid skewing the analysis.
+
+```{r}
+taxicab1_clean$fare_amount[is.na(taxicab1_clean$fare_amount)] <- median(taxicab1_clean$fare_amount, na.rm = TRUE)
+```
+
+Handle Negative Values:
+Replace negative values in fare_amount, extra, and mta_tax with 0 or NA:
+```{r}
+taxicab1 <- taxicab1_clean %>%
+  mutate(
+    fare_amount = ifelse(fare_amount < 0, 0, fare_amount),
+    extra = ifelse(extra < 0, 0, extra),
+    mta_tax = ifelse(mta_tax < 0, 0, mta_tax)
+  )
+```
+
+Let's drop every store_and_fwd_flag value different from 'N' or 'Y' or 'n' or 'y' or 'no' or 'yes' or 'ye' or 'ys'
+```{r}
+# Definire i valori validi per 'store_and_fwd_flag'
+valid_flags <- c('N', 'Y', 'n', 'y', 'no', 'yes', 'ye', 'ys')
+# Filtrare il dataframe per mantenere solo le righe con valori validi
+taxicab1 <- taxicab1 %>% filter(store_and_fwd_flag %in% valid_flags)
+
+# Mappare i valori in 0 e 1
+taxicab1$store_and_fwd_flag <- recode(taxicab1$store_and_fwd_flag, 
+                                      'N' = 0, 'Y' = 1, 
+                                      'n' = 0, 'y' = 1, 
+                                      'no' = 0, 'yes' = 1, 
+                                      'ye' = 1, 'ys' = 1)
+```
+
+This column contains categorical values (e.g., "Y" or "N"), let's convert it to a factor 
+```{r}
+taxicab1 <- taxicab1 %>%
+  mutate(store_and_fwd_flag = as.factor(store_and_fwd_flag))
+```
+
+
+Replace invalid ratecodeid values (e.g., 99) with the standard rate (1):
+
+```{r}
+taxicab1 <- taxicab1 %>%
+  mutate(ratecodeid = ifelse(ratecodeid == 99, 1, ratecodeid))
+```
+
+
+
+```{r}
+# Check for missing or unexpected columns
+colnames(taxicab1)
+# Make sure each column exists and is not empty
+sum(is.na(taxicab1$store_and_fwd_flag))  # Repeat for other columns as needed
+```
+
+```{r}
+taxicab1 <- taxicab1 %>%
+  mutate(
+    store_and_fwd_flag = as.factor(store_and_fwd_flag),
+    ratecodeid = as.factor(ratecodeid),
+    payment_type = as.factor(payment_type),
+    vendorid = as.factor(vendorid),
+    pulocationid = as.factor(pulocationid),
+    dolocationid = as.factor(dolocationid)
+  )
+```
+
+
+```{r}
+str(taxicab1) 
+```
+
+
+
+```{r}
+# Filtrare le righe con valori positivi per le colonne specificate
+taxicab1 <- taxicab1 %>%
+  filter(trip_distance > 0, fare_amount > 0, total_amount > 0, passenger_count > 0, tip_amount >= 0)
+
+# Filtrare le righe con valori positivi per le altre colonne
+taxicab1 <- taxicab1 %>%
+  filter(congestion_surcharge >= 0, improvement_surcharge >= 0, tolls_amount >= 0, 
+         tip_amount >= 0, extra >= 0, mta_tax >= 0)
+```
+
+## taxi_zone_lookup.csv
+
+
+```{r}
+# Carica il dataframe zones_df da CSV
+zones_df <- read.csv("taxi_zone_lookup.csv")
+
+# Converti i nomi delle colonne in minuscolo in entrambi i dataframe
+colnames(zones_df) <- tolower(colnames(zones_df))
+colnames(taxicab1) <- tolower(colnames(taxicab1))
+
+# Funzione per unire i dati del taxi con i dati delle zone
+merge_taxi_with_zones <- function(taxi_df, zones_df) {
+  
+  # Verifica i nomi delle colonne per assicurarsi che siano corretti
+  if (!'pulocationid' %in% colnames(taxi_df) | !'dolocationid' %in% colnames(taxi_df)) {
+    stop("Le colonne pulocationid o dolocationid non sono presenti in taxicab1.")
+  }
+  
+  if (!'locationid' %in% colnames(zones_df)) {
+    stop("La colonna locationid non è presente in zones_df.")
+  }
+  
+  # Unisci il dataframe dei taxi con il dataframe delle zone basandosi sull'ID di pickup (PULocationID)
+  merged_df <- merge(taxi_df, zones_df, by.x = 'pulocationid', by.y = 'locationid', all.x = TRUE)
+  
+  # Rimuovi la colonna duplicata LocationID dalla fusione del pickup
+  merged_df <- merged_df[, !names(merged_df) %in% 'locationid']
+  
+  # Rinomina le colonne per borough, zona e service zone del pickup
+  colnames(merged_df)[colnames(merged_df) == 'borough'] <- 'PU_borough'
+  colnames(merged_df)[colnames(merged_df) == 'zone'] <- 'PU_zone'
+  colnames(merged_df)[colnames(merged_df) == 'service_zone'] <- 'PU_service_zone'
+  
+  # Unisci di nuovo con il dataframe delle zone basandosi sull'ID di dropoff (DOLocationID)
+  merged_df <- merge(merged_df, zones_df, by.x = 'dolocationid', by.y = 'locationid', all.x = TRUE)
+  
+  # Rimuovi la colonna duplicata LocationID dalla fusione del dropoff
+  merged_df <- merged_df[, !names(merged_df) %in% 'locationid']
+  
+  # Rinomina le colonne per borough, zona e service zone del dropoff
+  colnames(merged_df)[colnames(merged_df) == 'borough'] <- 'DO_borough'
+  colnames(merged_df)[colnames(merged_df) == 'zone'] <- 'DO_zone'
+  colnames(merged_df)[colnames(merged_df) == 'service_zone'] <- 'DO_service_zone'
+  
+  return(merged_df)
+}
+
+# Usa la funzione sul dataframe taxicab1
+taxicab1_with_zones <- merge_taxi_with_zones(taxi_df = taxicab1, zones_df = zones_df)
+
+# Visualizza il risultato
+head(taxicab1_with_zones)
+```
+
+
+
+ 
+##**Dataset festivities**
+
+```{r}
+adds <- read.csv('weatherandholidays.unknown')
+adds$date_only <-  as.Date(adds$date_only)
+taxicab1_with_zones$date_only <- as.Date(taxicab1_with_zones$date_only)
+merged_data <- taxicab1_with_zones %>%
+  left_join(adds)
+merged_data$is_holiday <- as.factor(merged_data$is_holiday)
+```
+
+```{r}
+glimpse(merged_data)
+```
+
+
+# check
+
+```{r}
+
+library(dplyr)
+
+# Count occurrences of each payment type
+payment_counts1 <- merged_data %>%
+  count(payment_type)
+
+# Print the count of each payment type
+print(payment_counts1)
+```
+
+```{r}
+payment_counts_before <- taxicab1 %>%
+  count(payment_type)
+print(payment_counts_before)
+```
+
+,`
+
+Ask exploratory questions about the data, such as identifying peak hours, most common pickup areas, preferred payment methods, etc.
+Analyze variable distributions using graphs and tables.
+
+
+
+```{r}
+taxicab1_clean <- merged_data
+head(taxicab1_clean)
+```
+
+```{r}
+# Fill in the columns with the correct values
+taxicab1_clean$WeekDay <- wday(taxicab1_clean$tpep_pickup_datetime, label = TRUE)  
+taxicab1_clean$Month <- month(taxicab1_clean$tpep_pickup_datetime)   
+taxicab1_clean$Day <- day(taxicab1_clean$tpep_pickup_datetime)          
+#taxicab1_clean$Year <- year(taxicab1_clean$pickup_date)         
+
+# View the updated data
+head(taxicab1_clean)
+```
+
+
+
+
+**Data Exploration**: 
+
+### BEST PICK UP ZONES
+
+Let's analyze the pickup zones for all months, focusing on the top 10 zones per month dividing the months in three sectors.
+The results will be grouped by year and month,and we'll create a bar plot to visualize the distribution of pickup zones.
+
+For the first 4 months (January to April):
+```{r}
+
+# Group by month and pickup zone, then count occurrences for the first 4 months (Jan - Apr)
+top_pickup_zones_first_quarter <- taxicab1_clean %>%
+  filter(month(date_only) %in% c(1, 2, 3, 4)) %>%  # Filter for the first 4 months
+  group_by(year = year(date_only), month = month(date_only), PU_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  arrange(year, month, desc(count)) %>%
+  group_by(year, month) %>%
+  top_n(10, count)
+
+# View the result for the first 4 months
+print(top_pickup_zones_first_quarter)
+
+#bar plot for the first 4 months
+ggplot(top_pickup_zones_first_quarter, aes(x = reorder(PU_zone, count), y = count, fill = factor(month))) +
+  geom_bar(stat = "identity") +
+  facet_wrap(~ year + month, scales = "free_y") +
+  coord_flip() +
+  labs(title = "Top 10 Pickup Zones for First 4 Months of the Year",
+       x = "Pickup Zone", y = "Pickup Count", fill = "Month") +
+  theme_minimal()
+```
+
+For the subsequent 4 months (May to August)
+
+```{r}
+# Group by month and pickup zone, then count occurrences for the months (May - Aug)
+top_pickup_zones_second_quarter <- taxicab1_clean %>%
+  filter(month(date_only) %in% c(5, 6, 7, 8)) %>%  # Filter for May to August
+  group_by(year = year(date_only), month = month(date_only), PU_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  arrange(year, month, desc(count)) %>%
+  group_by(year, month) %>%
+  top_n(10, count)
+
+# View the result for May to August
+print(top_pickup_zones_second_quarter)
+
+#Bar plot for May to August
+ggplot(top_pickup_zones_second_quarter, aes(x = reorder(PU_zone, count), y = count, fill = factor(month))) +
+  geom_bar(stat = "identity") +
+  facet_wrap(~ year + month, scales = "free_y") +
+  coord_flip() +
+  labs(title = "Top 10 Pickup Zones from April to August",
+       x = "Pickup Zone", y = "Pickup Count", fill = "Month") +
+  theme_minimal()
+```
+
+
+For the last 4 months (September to December):
+```{r}
+# Group by month and pickup zone, then count occurrences for the last 4 months (Sep - Dec)
+top_pickup_zones_third_quarter <- taxicab1_clean %>%
+  filter(month(date_only) %in% c(9, 10, 11, 12)) %>%  # Filter for the last 4 months
+  group_by(year = year(date_only), month = month(date_only), PU_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  arrange(year, month, desc(count)) %>%
+  group_by(year, month) %>%  # For each month, get the top 10 pickup zones
+  top_n(10, count)
+
+# View the result for the last 4 months
+print(top_pickup_zones_third_quarter)
+
+# Optionally, create a bar plot for the last 4 months
+ggplot(top_pickup_zones_third_quarter, aes(x = reorder(PU_zone, count), y = count, fill = factor(month))) +
+  geom_bar(stat = "identity") +
+  facet_wrap(~ year + month, scales = "free_y") +
+  coord_flip() +
+  labs(title = "Top 10 Pickup Zones for Last 4 Months of the Year",
+       x = "Pickup Zone", y = "Pickup Count", fill = "Month") +
+  theme_minimal()
+```
+
+### BEST dropoff zones
+
+Let's analyze the drop down zones for all months, focusing on the top 10 zones per month dividing the months in three sectors.
+The results will be grouped by year and month,and we'll create a bar plot to visualize the distribution of pickup zones.
+
+For the first 4 months (January to April):
+```{r}
+
+# Group by month and dropoff zone, then count occurrences for the first 4 months (Jan - Apr)
+top_dropoff_zones_first_quarter <- taxicab1_clean %>%
+  filter(month(date_only) %in% c(1, 2, 3, 4)) %>%  # Filter for the first 4 months
+  group_by(year = year(date_only), month = month(date_only), DO_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  arrange(year, month, desc(count)) %>%
+  group_by(year, month) %>%
+  top_n(10, count)
+
+# View the result for the first 4 months
+print(top_dropoff_zones_first_quarter)
+
+#bar plot for the first 4 months
+ggplot(top_dropoff_zones_first_quarter, aes(x = reorder(DO_zone, count), y = count, fill = factor(month))) +
+  geom_bar(stat = "identity") +
+  facet_wrap(~ year + month, scales = "free_y") +
+  coord_flip() +
+  labs(title = "Top 10 dropoff Zones for First 4 Months of the Year",
+       x = "Dropoff Zone", y = "Dropoff Count", fill = "Month") +
+  theme_minimal()
+```
+
+For the subsequent 4 moths (May to August)
+```{r}
+
+# Group by month and dropoff zone, then count occurrences for the months (May - Aug)
+top_dropoff_zones_second_quarter <- taxicab1_clean %>%
+  filter(month(date_only) %in% c(5, 6, 7, 8)) %>%  # Filter for May to August
+  group_by(year = year(date_only), month = month(date_only), DO_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  arrange(year, month, desc(count)) %>%
+  group_by(year, month) %>%
+  top_n(10, count)
+
+# View the result for May to August
+print(top_dropoff_zones_second_quarter)
+
+#bar plot for the first 4 months
+ggplot(top_dropoff_zones_second_quarter, aes(x = reorder(DO_zone, count), y = count, fill = factor(month))) +
+  geom_bar(stat = "identity") +
+  facet_wrap(~ year + month, scales = "free_y") +
+  coord_flip() +
+  labs(title = "Top 10 dropoff Zones for Second 4 Months of the Year",
+       x = "Dropoff Zone", y = "Dropoff Count", fill = "Month") +
+  theme_minimal()
+```
+
+For the last 4 months (September to December):
+
+```{r}
+# Group by month and drop off zone, then count occurrences for the last 4 months (Sep - Dec)
+top_dropoff_zones_third_quarter <- taxicab1_clean %>%
+  filter(month(date_only) %in% c(9, 10, 11, 12)) %>%  # Filter for the last 4 months
+  group_by(year = year(date_only), month = month(date_only), DO_zone) %>%
+  summarise(count = n(), .groups = "drop") %>%
+  arrange(year, month, desc(count)) %>%
+  group_by(year, month) %>%
+  top_n(10, count)
+
+# View the result for the last 4 months
+print(top_dropoff_zones_third_quarter)
+
+# Optionally, create a bar plot for the last 4 months
+ggplot(top_dropoff_zones_third_quarter, aes(x = reorder(DO_zone, count), y = count, fill = factor(month))) +
+  geom_bar(stat = "identity") +
+  facet_wrap(~ year + month, scales = "free_y") +
+  coord_flip() +
+  labs(title = "Top 10 Dropoff Zones for Last 4 Months of the Year",
+       x = "Pickup Zone", y = "Pickup Count", fill = "Month") +
+  theme_minimal()
+```
+
+### BEST DROP OFF ZONES 
+
+
+
+```{r}
+# Filter rows where DO_zone is "LaGuardia Airport"
+laguardia_data_dropoff <- subset(taxicab1_clean, DO_zone == "LaGuardia Airport")
+
+# Count the number of drop-offs for each month
+monthly_dropoffs <- laguardia_data_dropoff %>%
+  group_by(Month) %>%
+  summarise(dropoff_count = n(), .groups = "drop")
+
+# Convert Month to a factor
+monthly_dropoffs$Month <- factor(monthly_dropoffs$Month, levels = 1:12)
+
+# Plot the number of drop-offs per month at LaGuardia Airport with renamed months
+ggplot(monthly_dropoffs, aes(x = Month, y = dropoff_count, fill = Month)) +
+  geom_bar(stat = "identity") +
+  labs(title = "Taxi Drop-offs per Month at LaGuardia Airport",
+       x = "Month", y = "Number of Drop-offs") +
+  scale_x_discrete(labels = c("1" = "January", "2" = "February", "3" = "March", "4" = "April", 
+                              "5" = "May", "6" = "June", "7" = "July", "8" = "August", 
+                              "9" = "September", "10" = "October", "11" = "November", 
+                              "12" = "December")) +
+  theme_minimal() +
+  scale_fill_brewer(palette = "Set3")
+```
+
+
+
+
+Payement methods distribution
+
+```{r}
+# Count occurences fo each payment type
+payment_counts <- taxicab1_clean %>%
+  count(payment_type)
+
+# Crea il grafico
+ggplot(payment_counts, aes(x = factor(payment_type), y = n)) +
+  geom_bar(stat = "identity", fill = "#CC6633", color = "black") +
+  labs(title = "Payement Method Distribution", x = "Payement Method", y = "Count") +
+  scale_x_discrete(labels = c("1" = "Credit Card", "2" = "Cash", "3" = "Others")) +
+  geom_text(aes(label = n), vjust = -0.5, color = "black", size = 5)
+```
+
+Analyzing rush hours
+ 
+```{r}
+taxicab1_clean$tpep_pickup_hour <- format(as.POSIXct(taxicab1_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S"), "%H")
+
+ggplot(taxicab1_clean, aes(x = tpep_pickup_hour)) +
+  geom_bar( fill = "#CC99CC") +
+  labs(title = "Peak Hours of Taxi Pickups", x = "Hour of the Day", y = "Number of Trips") +
+  theme_minimal()
+
+```
+
+Exploring most common pick-up zones
+
+```{r}
+# Calculate trip time in minutes
+taxicab1_clean$trip_duration <- as.numeric(difftime(taxicab1_clean$tpep_dropoff_datetime, taxicab1_clean$tpep_pickup_datetime, units = "mins"))
+
+pulocation_counts <- taxicab1_clean %>%
+  count(PU_zone) %>%
+  arrange(desc(n))
+
+
+top_10_pulocation <- pulocation_counts %>%
+  head(10) %>%
+  pull(PU_zone)
+
+taxicab1_clean_top_10 <- taxicab1_clean %>%
+  filter(PU_zone %in% top_10_pulocation)
+
+ggplot(taxicab1_clean_top_10, aes(x = factor(PU_zone))) +
+  geom_bar(fill = "#993333", color = "black") +
+  labs(title = "Pick-up Zones Distribution (Top 10)", 
+       x = "Pick-up Zones ID", y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))  
+
+
+```
+
+
+```{r}
+dolocation_counts <- taxicab1_clean %>%
+  count(DO_zone) %>%
+  arrange(desc(n)) 
+
+top_10_dolocation <- dolocation_counts %>%
+  head(10) %>%
+  pull(DO_zone)
+
+taxicab1_clean_top_10do <- taxicab1_clean %>%
+  filter(DO_zone %in% top_10_dolocation)
+
+# Plot the top 10 PU_zone values
+ggplot(taxicab1_clean_top_10do, aes(x = factor(DO_zone))) +
+  geom_bar(fill = "#FF9999", color = "black") +
+  labs(title = "Drop off Zones Distribution (Top 10)", 
+       x = "Drop off Zones ID", y = "Count") +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))  
+
+```
+
+
+Heatmap for the hottest zones
+```{r}
+
+
+
+trim_outliers <- function(df, column) {
+  Q1 <- quantile(df[[column]], 0.25, na.rm = TRUE)
+  Q3 <- quantile(df[[column]], 0.75, na.rm = TRUE)
+  IQR_value <- Q3 - Q1
+  lower_bound <- Q1 - 1.5 * IQR_value
+  upper_bound <- Q3 + 1.5 * IQR_value
+  df <- df[df[[column]] >= lower_bound & df[[column]] <= upper_bound, ]
+  return(df)
+}
+
+
+df_clean <- trim_outliers(taxicab1_clean_top_10do, "trip_distance")
+df_clean <- trim_outliers(taxicab1_clean_top_10do, "fare_amount")
+df_clean <- trim_outliers(taxicab1_clean_top_10do, "trip_duration")
+
+
+summary(df_clean)
+```
+
+
+
+```{r}
+# Load required libraries
+if (!require("sf")) install.packages("sf")
+library(sf)
+library(dplyr)
+
+# Calculate pickup frequency
+pickup_freq <- df_clean %>%
+  group_by(pulocationid) %>%
+  summarise(freq = n()) %>%
+  arrange(desc(freq))
+
+# Convert pulocationid to integer
+pickup_freq <- pickup_freq %>%
+  mutate(pulocationid = as.integer(as.character(pulocationid)))
+
+# Load taxi zones shapefile
+taxi_zones <- st_read("C:\\Users\\Sergiu\\OneDrive - unive.it\\Desktop\\TEST MARKETING\\taxi zones\\taxi_zones.shp")
+
+# Join pickup frequency data with taxi zones
+pickup_freq <- pickup_freq %>%
+  left_join(taxi_zones, by = c("pulocationid" = "LocationID"))
+
+# Convert the result to an sf object
+pickup_freq_sf <- st_as_sf(pickup_freq)
+
+# Plot the heatmap
+ggplot() +
+  geom_sf(data = pickup_freq_sf, aes(fill = freq), color = NA) +
+  scale_fill_gradient(low = "yellow", high = "red", name = "Pickup Frequency") +
+  labs(title = "Heatmap of Taxi Pickups by Zone",
+       subtitle = "Frequency of pickups in NYC Taxi Zones",
+       caption = "Data source: NYC Taxi Data") +
+  theme_minimal()
+
+```
+
+Total amount calculation
+
+Let's compare calculated_total with total_amount, some values don't align, but most of them do
+```{r}
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(calculated_total = fare_amount + tip_amount + tolls_amount + mta_tax + improvement_surcharge + congestion_surcharge)
+
+# Compare the calculation with 'total_amount'
+discrepancy_count <- taxicab1_clean %>% 
+  filter(calculated_total != total_amount) %>% 
+  nrow()
+
+```
+
+Outlier identifier
+
+Identify outliers in the time of the service
+ 
+```{r}
+
+
+# Calculate first and third quantile (Q1, Q3) and interquartile range (IQR)
+Q1 <- quantile(taxicab1_clean$trip_duration, 0.25)
+Q3 <- quantile(taxicab1_clean$trip_duration, 0.75)
+IQR_value <- IQR(taxicab1_clean$trip_duration)
+
+# Identify outliers based on the IQR
+outliers <- taxicab1_clean %>%
+  filter(trip_duration < (Q1 - 1.5 * IQR_value) | 
+         trip_duration > (Q3 + 1.5 * IQR_value))
+
+# Show number of outliers
+outliers_count <- nrow(outliers)
+outliers_count
+
+
+```
+ 
+```{r}
+# Create a boxplot showing the outliers
+ggplot(taxicab1_clean, aes(x = trip_duration)) +
+  geom_boxplot(outlier.colour = "red", outlier.size = 2) +
+  labs(title = "Boxplot of Trip Duration with Outliers", x = "Trip Duration (minutes)", y = "Count") +
+  theme_minimal()
+
+```
+
+
+Example of outliers in the trip cost
+
+```{r}
+# Identify outliers in the trip cost
+fare_outliers <- taxicab1_clean %>%
+  filter(fare_amount < (quantile(fare_amount, 0.25) - 1.5 * IQR(fare_amount)) |
+         fare_amount > (quantile(fare_amount, 0.75) + 1.5 * IQR(fare_amount)))
+
+# Number of outlier
+nrow(fare_outliers)
+
+```
+```{r}
+# Create a boxplot to visualize the number of outliers
+ggplot(taxicab1_clean, aes(x = fare_amount)) +
+  geom_boxplot(outlier.colour = "red", outlier.size = 2) +
+  labs(title = "Boxplot of Fare Amount with Outliers", x = "Fare Amount", y = "Count") +
+  theme_minimal()
+
+```
+
+
+Outliers in the passenger numbers
+```{r}
+# Identify outliers in the passenger numbers
+passenger_outliers <- taxicab1_clean %>% 
+  filter(passenger_count < (quantile(passenger_count, 0.25) - 1.5 * IQR(passenger_count)) | 
+         passenger_count > (quantile(passenger_count, 0.75) + 1.5 * IQR(passenger_count)))
+
+# Number of outliers
+nrow(passenger_outliers)
+
+```
+
+```{r}
+# Create a scatterplot to visualize the outliers in the passenger count
+ggplot(taxicab1_clean, aes(x = trip_duration, y = passenger_count)) + 
+  geom_point(aes(color = (passenger_count < (quantile(passenger_count, 0.25) - 1.5 * IQR(passenger_count)) | 
+                          passenger_count > (quantile(passenger_count, 0.75) + 1.5 * IQR(passenger_count)))), 
+             size = 2) +
+  scale_color_manual(values = c("black", "red")) + # GOutliers will be red
+  labs(title = "Scatter plot with outliers in Passenger Numbers", 
+       x = "Trip Duration (minutes)", y = "Passenger Count") +
+  theme_minimal()
+
+
+```
+
+```{r}
+# Create a histogram for the passenger count with highlighted outliers
+ggplot(taxicab1_clean, aes(x = passenger_count)) +
+  geom_histogram(binwidth = 1, fill = "skyblue", color = "black") +
+  geom_vline(data = passenger_outliers, aes(xintercept = passenger_count), color = "red", linetype = "dashed") +
+  labs(title = "Istogramma of passenger Number with focus on Outliers", 
+       x = "Passenger Numbers", y = "Count") +
+  theme_minimal()
+
+```
+
+
+
+
+# Section 2: Profitability Analysis
+Calculate revenue, costs, and operating margin for each trip and taxi:
+• Revenue: Estimate trip revenue using available columns.
+• Costs: Estimate trip costs by making assumptions and setting parameters.
+o Try to estimate fuel costs, vehicle maintenance costs, and driver costs. Are there other costs to consider?
+• Operating Margin: Calculate the operating margin for each trip: Revenue - Costs
+
+
+## Revenue: Estimate trip revenue using available columns.
+
+To compute the revenue for each trip we take all the charges made to the client.
+We decided not to take the tip_amount into our revenues because tips goes directly to
+the drivers and not the company.
+```{r}
+
+# Create a new column for trip revenue
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(revenue = fare_amount + extra + mta_tax + improvement_surcharge 
+         + tolls_amount + congestion_surcharge + airport_fee)
+
+# visualize a summary 
+summary(taxicab1_clean$revenue)
+
+```
+
+Revenue vs. trip distance
+
+```{r}
+ggplot(taxicab1_clean, aes(x = trip_distance, y = revenue)) + 
+  geom_point(alpha = 0.5, color = "#0066FF") + 
+  labs(title = "Revenue vs. Distance", x = "Distance (miles)", y = "Revenue ($)") +
+  theme_minimal()
+
+
+```
+
+Revenue vs Trip length
+
+
+```{r}
+#Compute trip length
+
+
+taxicab1_clean$tpep_dropoff_datetime <- as.POSIXct(taxicab1_clean$tpep_dropoff_datetime, format="%Y-%m-%d %H:%M:%S")
+taxicab1_clean$tpep_pickup_datetime <- as.POSIXct(taxicab1_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S")
+
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(trip_duration = as.numeric(difftime(tpep_dropoff_datetime, tpep_pickup_datetime, units = "mins")))
+
+# Scatter plot or Revenues vs Trip Length
+ggplot(taxicab1_clean, aes(x = trip_duration, y = revenue)) + 
+  geom_point(alpha = 0.5, color = "#FF6666") + 
+  labs(title = "Revenues vs. Trip Length", x = "Duration (minutes)", y = "Revenue ($)") +
+  theme_minimal()
+
+```
+
+
+As we can see from the plot above there are some outliers where the trip duration
+is higher than 500 minutes (more than 8 hours and the revenue is less than 100$).
+We decided to replace the values higher then 500 with the median of the same pick-up
+and drop-off destination. Then, we take the duration that are smaller than 500 and
+bigger than 2 minutes.
+Another problem we've encountered is the distance - duration ratio, as there are 
+many trips where the duration is very high but the distance is low. Again we take 
+out the very extreme values.
+
+```{r}
+medians_df <- taxicab1_clean %>%
+  group_by(pulocationid, dolocationid) %>%
+  summarize(median_duration = median(trip_duration, na.rm = TRUE), .groups = 'drop')
+
+taxicab1_clean <- taxicab1_clean %>%
+  left_join(medians_df, by = c("pulocationid", "dolocationid"))
+
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(trip_duration = ifelse(trip_duration > 500, median_duration, trip_duration)) %>%
+  select(-median_duration) 
+
+taxicab1_clean <- taxicab1_clean %>%
+  filter(trip_duration >1)
+
+
+taxicab1_clean <- taxicab1_clean %>%
+  filter(trip_duration<500)
+
+
+taxicab1_clean$duration_distance_ratio <- taxicab1_clean$trip_duration / taxicab1_clean$trip_distance
+taxicab1_clean <- taxicab1_clean[taxicab1_clean$duration_distance_ratio <= 9, ]
+taxicab1_clean <- taxicab1_clean[taxicab1_clean$duration_distance_ratio >= 2, ]
+
+ggplot(taxicab1_clean, aes(x = trip_duration, y = revenue)) + 
+  geom_point(alpha = 0.5, color = "#FF6666") + 
+  labs(title = "Revenues vs. Trip Length", x = "Duration (minutes)", y = "Revenue ($)") +
+  theme_minimal()
+
+```
+
+
+
+
+
+Does a higher distance result in higher earnings?
+
+
+
+## Costs: Estimate trip costs by making assumptions and setting parameters.
+- Try to estimate fuel costs, vehicle maintenance costs, and driver costs. Are there other costs to consider?
+
+(information provided by: https://www.nyc.gov/site/tlc/about/driver-pay-rates.page)
+average fuel cost: https://www.mylpg.eu/it/stazioni/stati-uniti-d-america/prezzi//
+gallons per miles: https://www.convertworld.com/it/consumo-di-benzina/miglia-per-gallone.html
+
+### Fuel costs
+
+
+Fuel consumption depends on travelled distance and the average consumption of fuel by the vehicle
+
+Fuel consumption formula
+\[
+\text{Fuel Cost} = \text{Trip Distance} \times \frac{\text{Fuel Price per Gallon}}{\text{MPG (Miles per Gallon)}}
+\]
+
+
+```{r}
+# Average price per gallon (USD per gallon)
+fuel_price_per_gallon <- 1.543  
+
+# Taxi fuel consumption per liter every 100 KM
+l_per_100km <- 10  # example of consumption in liters per 100 Km
+
+# Convert the fuel consumption in liters per 100 km in miles per gallon (mpg)
+mpg <- 235.2 / l_per_100km
+
+# Compute the cost of every trip
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(fuel_cost = (trip_distance / mpg) * fuel_price_per_gallon)
+```
+
+---
+
+### Vehicle maintenance costs 
+Every mile generates maintenance costs (oil, tire wear, malfunctions, etc...)
+We can estimate a fixed value per mile 
+
+Formula for maintenance costs: 
+\[
+\text{Maintenance Cost} = \text{Trip Distance} \times \text{Maintenance Cost per Mile}
+\]
+
+  
+```{r}
+maintenance_cost_per_mile <- 0.10  # Estimate of maintenance cost per mile
+
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(maintenance_cost = trip_distance * maintenance_cost_per_mile)
+```
+
+---
+
+###  Driver costs
+
+Driver cost is influenced by the contract is bound by (e.g. a hourly salary,...)
+Formula for driver cost:  
+\[
+\text{Driver Cost} = \text{Trip Duration (ore)} \times \text{Hourly Wage}
+\]
+
+
+#### PFor better calculations we have to distinguish between: 
+
+- Normal trips (non-WAV)
+- WAV trips (Wheelchair Accessible Vehicle)
+- Out of town trips
+ 
+```{r}
+# Defining real tariffs
+rate_per_mile_nonWAV <- 1.360
+rate_per_mile_WAV <- 1.760
+rate_per_minute <- 0.583
+
+rate_per_mile_out_of_town_nonWAV <- 1.576
+rate_per_mile_out_of_town_WAV <- 2.044
+rate_per_minute_out_of_town <- 0.675
+
+# Create column 'driver_cost' based on the trip time
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(driver_cost = case_when(
+    ratecodeid %in% c(2,3,4,5) ~ (trip_distance * rate_per_mile_out_of_town_nonWAV) + (trip_duration * rate_per_minute_out_of_town),
+    TRUE ~ (trip_distance * rate_per_mile_nonWAV) + (trip_duration * rate_per_minute)
+  ))
+
+```
+
+---
+
+To compute profit we can subtract total cost from revenues
+
+```{r}
+# Calculate total cost (fuel, maintenance, driver cost)
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(total_cost = fuel_cost + maintenance_cost + driver_cost)
+
+```
+
+```{r}
+# Compute profits for each trip
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(profit = revenue - total_cost)
+
+summary(taxicab1_clean$profit)
+```
+
+
+---
+
+Scatter Plot: Profit vs. Distance
+
+```{r}
+ggplot(taxicab1_clean, aes(x = trip_distance, y = profit)) + 
+  geom_point(alpha = 0.5, color = "blue") + 
+  labs(title = "Profit vs. Distance", x = "Distance (miles)", y = "Profitt ($)") +
+  theme_minimal()
+
+```
+
+
+---
+
+#### Additional costs?
+
+- Insurance
+- Taxes
+- Depreciaction of the vehicle
+
+
+#### Insurance: fixed cost that eats into the profit.
+
+(https://www.nyc.gov/site/tlc/vehicles/vehicle-insurance.page
+https://inshur.com/en-us/blog/fhv-insurance-nyc
+)
+
+Besides fuel costs, maintanence and salaries, insurance is another significant cost that has to be considered when computing the profitability of a taxi
+
+FHV insurance (For-Hire Vehicle insurance) is mandatory and can vary according to different factors such as driver experience, incident history, age of the vehicle and its type.
+
+Annual cost: between $3.000 and $10.000 per year, with the highest cost incurred by young drivers or the one with a high incident record.
+
+Minimum coverage required by TLC:
+$100.000 for the person
+$300.000 for incident
+$200.000 for the Personal Injury Protection (PIP)
+
+Example of insurance cost:
+An experienced driver (>25 years) with a good record might pay between $3.000 and $4.500 a year.
+A new driver or one with a high incident record migt pay up to $10.000 a year.
+
+We could spread the yearly insurance cost on each trip in order to estimate how much the insurance would influence the revenue
+If we want we can use the average insurance cost($4.500 per year) and divide it by the total trips in the year.
+
+if the annual insurance cost is $4.500 and we want to compute the trip cost accounting for the monthly number of trips, we can use the following method:
+
+Computing the total number of yearly trips by adding the monthly trips:
+
+(The average data was lifted from here, https://toddwschneider.com/dashboards/nyc-taxi-ridehailing-uber-lyft-data/)
+
+```{r}
+# Monthly trips
+trips_per_month <- c(Jan = 109287, Feb = 103632, Mar = 109230, Apr = 109071, 
+                     May = 112843, Jun = 109766, Jul = 93315, Aug = 90485, 
+                     Sep = 94351, Oct = 112959, Nov = 110643, Dec = 108202)
+
+# Total trips
+total_trips <- sum(trips_per_month)
+```
+
+Compute how much the insurance cost influences each trip:
+
+```{r}
+# Annual insurance cost
+annual_insurance_cost <- 4500
+
+# Total amount of trips
+total_trips <- sum(trips_per_month)
+
+# Compute the trip cost
+insurance_per_trip <- annual_insurance_cost / total_trips
+```
+
+```{r}
+# Compute the monthly insurance cost
+insurance_per_month <- sapply(trips_per_month, function(trips) insurance_per_trip * trips)
+
+# Create a dataframe for the graph
+insurance_df <- data.frame(
+  Month = names(insurance_per_month),
+  Insurance_Cost = insurance_per_month
+)
+
+# Create the graph
+ggplot(insurance_df, aes(x = Month, y = Insurance_Cost, group = 1)) +
+  geom_line(color = "blue", size = 1) +
+  geom_point(color = "red", size = 3) +
+  labs(title = "Monthly Insurance Cost", 
+       x = "Month", 
+       y = "Insurance Cost ($)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+```
+
+Blu line: shows the insurance cost trend during the year according to the trips.
+Red Points: show the monthly cost
+X axis: months.
+Y axis: insurance cost computed for a month.
+
+
+## •Operating Margin: Calculate the operating margin for each trip: Revenue - Costs. 
+
+
+Profit graph for each trip (for example, a month)
+
+```{r}
+taxicab1_clean$month <- format(as.Date(taxicab1_clean$tpep_pickup_datetime), "%Y-%m")  # Add the month
+profit_by_month <- taxicab1_clean %>%
+  group_by(month) %>%
+  summarize(total_profit = sum(profit))
+```
+
+
+```{r}
+ggplot(profit_by_month, aes(x = month, y = total_profit)) +
+  geom_bar(stat = "identity", fill = "#003366", color = "black") +
+  labs(title = "Total profit per Month", x = "Month", y = "Total Profit ($)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))
+
+
+```
+
+
+
+
+
+
+####  Are long trips more profitable?
+
+In order to check whether long trips outside the city are more profitable we can confront the average returns of trips with standard tariffs (rateCodeID =1) against the trips outside the city (rateCodeID = 2,3,4,5)
+
+We can compute the average returns for each trip category:
+
+```{r}
+
+# Analize proit by trip type (rateCodeID)
+profit_analysis <- taxicab1_clean %>%
+  group_by(ratecodeid) %>%
+  summarise(
+    avg_profit = mean(profit, na.rm = TRUE),
+    avg_total_cost = mean(total_cost, na.rm = TRUE),
+    avg_revenue = mean(revenue, na.rm = TRUE),
+    avg_distance = mean(trip_distance, na.rm = TRUE),
+    avg_duration = mean(trip_duration, na.rm = TRUE),
+    n = n()
+  ) %>%
+  arrange(desc(avg_profit))
+
+print(profit_analysis)
+
+```
+
+- If trips with rateCodeID 2,3,4,5 (JFK, Newark, Nassau, Westchester) have higher returns than trips with RateCodeID 1 (standard tariff), it means that trips outside the city are indeed more profitable.
+- We can chech whether these trips incur higher costs, since longer distances might affect fuel and driver costs.
+
+
+
+Scatter Plot: Profit vs. Distance
+To check whether there is a positive correlation between profit and distance:  
+
+```{r}
+ggplot(taxicab1_clean, aes(x = trip_distance, y = profit, color = as.factor(ratecodeid))) + 
+  geom_point(alpha = 0.5) + 
+  labs(title = "Profit vs. Distance by Type of Tariff",
+       x = "Distance (miles)", y = "Profitt ($)", color = "Rate Code") +
+  theme_minimal()
+```
+
+
+
+Statistical Test: Long vs. Standard Trips
+To check whether the difference in revenues is significant we can perform a test between the profit of standard trips (RateCodeID = 1) and longer trips (RateCodeID = 2,3,4,5).
+
+```{r}
+long_trips <- taxicab1_clean %>% filter(ratecodeid %in% c(2,3,4,5)) %>% pull(profit)
+standard_trips <- taxicab1_clean %>% filter(ratecodeid == 1) %>% pull(profit)
+
+t.test(long_trips, standard_trips, alternative = "greater")
+```
+
+The p-value is < 0.05, so we can conclude that trips outside the city are significantly more profitable.
+---
+
+#### Short trips generate little revenue or are subject to loss?
+
+
+To verify such claim we can perform a revenue analysis based on the length and the distance of the trip
+
+
+We can define short trips in 2 ways:
+
+Short distance: less than 2 mile
+Short time: less than 10 minutes
+
+```{r}
+# Defining short trips
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(short_trip = ifelse(trip_distance < 2 | trip_duration < 10, "Short Trip", "Regular Trip"))
+
+# Compute total costs for each trip (including fuel, maintenance and driver costs)
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(total_cost = fuel_cost + maintenance_cost + driver_cost)
+
+# Analyze revenues and costs for each trip type (short vs regular)
+profit_short_trip_analysis <- taxicab1_clean %>%
+  group_by(short_trip) %>%
+  summarise(
+    avg_profit = mean(profit, na.rm = TRUE),
+    avg_total_cost = mean(total_cost, na.rm = TRUE),
+    avg_revenue = mean(revenue, na.rm = TRUE),
+    avg_distance = mean(trip_distance, na.rm = TRUE),
+    avg_duration = mean(trip_duration, na.rm = TRUE),
+    n = n()
+  ) %>%
+  arrange(desc(avg_profit))
+
+print(profit_short_trip_analysis)
+
+```
+
+
+To check whether short trips have low or negative revenue we can use a scatterplot:
+
+```{r}
+ggplot(taxicab1_clean, aes(x = trip_distance, y = profit, color = short_trip)) + 
+  geom_point(alpha = 0.5) + 
+  labs(title = "Profit vs. Distance: Short Trips vs. Regular",
+       x = "Distance (miles)", y = "Profit ($)", color = "Type of Trip") +
+  theme_minimal()
+
+```
+
+The majority of the points representing short trips is close or less than zero, showing us that they generate low revenue or they become a cost for the driver
+
+### Short Trips vs. Regular Trips
+
+Let's compute the average profits of short trips and regular trips:
+
+```{r}
+profit_by_trip_type <- taxicab1_clean %>%
+  group_by(short_trip) %>%
+  summarise(
+    avg_profit = mean(profit, na.rm = TRUE),
+    avg_fare = mean(fare_amount, na.rm = TRUE),
+    avg_duration = mean(trip_duration, na.rm = TRUE),
+    n = n()
+  )
+
+print(profit_by_trip_type)
+
+```
+
+If avg_profit for short trips is close to zero or negative, it means short trips are not profitable, but it seems this is not the case.
+
+
+We can perform a t test to confront the average revenue of short and regular trips:
+
+```{r}
+short_trips <- taxicab1_clean %>% filter(short_trip == "Short Trip") %>% pull(profit)
+regular_trips <- taxicab1_clean %>% filter(short_trip == "Regular Trip") %>% pull(profit)
+
+t.test(short_trips, regular_trips, alternative = "less")
+
+```
+
+the p-value is < 0.05, meaning that short trips generate less revenue than regular, and are not profitable.
+
+
+
+
+## Analyze how factors like time of day, distance, payment method, tips, rate code, and other potential variables influence profitability.
+
+TIME OF THE DAY
+```{r}
+library(readr)
+library(gridExtra)
+
+taxicab1_clean$time_of_day <- ifelse(format(taxicab1_clean$tpep_pickup_datetime,
+                                            "%H") %in% c("06", "07", "08", "09",
+                                                         "10", "11"), "Morning", 
+                                     ifelse(format(taxicab1_clean$tpep_pickup_datetime,
+                                                   "%H") %in% c("12", "13", "14", "15", 
+                                                                "16", "17"),"Afternoon",
+                                            ifelse(format(taxicab1_clean$tpep_pickup_datetime, 
+                                                          "%H") %in% c("18", "19", "20", 
+                                                                       "21", "22", "23"), "Evening", 
+                                                   "Night")))
+
+
+taxicab1_clean %>%
+  group_by(time_of_day) %>%
+  summarise(avg = mean(profit, na.rm = TRUE)) %>%
+  ggplot(aes(x = time_of_day, y = avg, fill = time_of_day)) +
+  geom_col() +
+  geom_hline(yintercept = mean(taxicab1_clean$profit, na.rm = TRUE), 
+             linetype = "dashed", color = "red") +  
+  labs(title = "Profit by Time of the Day", x = "Time of Day", y = "Profit") +
+  theme_minimal()
+
+```
+
+```{r}
+ggplot(taxicab1_clean, aes(x=time_of_day,y= profit )) +
+  geom_col() +
+  labs(title = "Profit by time of the day", x = "Time of Day", y = "Profit")+
+  theme_linedraw()
+```
+
+
+
+
+# Trip distance
+
+
+```{r}
+df_distance_analysis <- taxicab1_clean %>%
+  mutate(distance_category = cut(trip_distance, breaks = c(0, 10, 20, 40, 60, 80, Inf),
+                                 labels = c("0-10", "10-20", "20-40", "40-60", "60-80", "80+"))) %>%
+  group_by(distance_category) %>%
+  summarise(
+    avg_profit = mean(profit, na.rm = TRUE),
+    total_revenue = sum(revenue, na.rm = TRUE),
+    total_cost = sum((fuel_cost + maintenance_cost + driver_cost), na.rm = TRUE),
+    num_trips = n()
+  )
+
+# Plot operating margin by trip distance category
+ggplot(df_distance_analysis, aes(x = distance_category, y = avg_profit)) +
+  geom_bar(stat = "identity") + 
+  labs(title = "Average Profit by Trip Distance", x = "Trip Distance Category",
+       y = "Average Profit") +
+  theme_linedraw()
+```
+
+
+```{r}
+df_distance_analysis
+
+```
+
+
+
+```{r}
+# Payement Type
+taxicab1_clean%>% 
+  ggplot(aes(x = factor(payment_type), y = profit)) +
+  geom_boxplot() +
+  labs(title = "Operating Margin by Payment Type", x = "Payment Type", y = "Profit")
+
+```
+
+
+```{r}
+taxicab1_clean %>%
+  group_by(payment_type) %>%
+  summarise(
+    avg_profit = mean(profit, na.rm = TRUE),
+    total_revenue = sum(revenue, na.rm = TRUE),
+    total_cost = sum((fuel_cost + maintenance_cost + driver_cost), na.rm = TRUE),
+    num_trips = n()
+  )
+```
+
+
+
+```{r}
+#install.packages("corrplot")
+library(corrplot)
+
+cor_matrix <- cor(taxicab1_clean[c('tip_amount','passenger_count', 'profit', 
+                                   'revenue', 'trip_duration', 'trip_distance')], use = "complete.obs")
+
+# Create a correlation plot
+corrplot(cor_matrix, 
+         tl.col = "black", tl.srt = 20, 
+         addCoef.col = "black")
+
+```
+
+
+```{r}
+
+taxicab1_clean %>%
+  group_by(month, ratecodeid) %>%
+  summarise(avg_profit = mean(profit, na.rm = TRUE)) %>%
+  ggplot(aes(x = ratecodeid, y = avg_profit, fill = ratecodeid)) +
+  geom_col() +  # LOESS smoothing for trends
+  facet_wrap(~ month) +
+  labs(title = "Average Profit per Rate Code ID for Each Month", x = "Month", y = "Average Profit") +
+  theme_minimal()
+
+
+```
+
+
+```{r}
+
+
+ggplot(taxicab1_clean, aes(x = trip_distance, y = profit, colour = ratecodeid)) + 
+  geom_point() + 
+  labs(title = "Ricavo vs. Distanza Percorsa", x = "Distance (miglia)", y = "Profit") +
+  facet_wrap(~ ratecodeid) +  # Add faceting by ratecodeid
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1))  # Optional: Rotate x-axis labels for better readability
+
+```
+
+
+```{r}
+glimpse(taxicab1_clean)
+```
+
+
+# Section 3: Predictive Challenge – Trip-Level Profitability Prediction
+Develop a predictive model to estimate the Operating margin of each individual trip based on historical
+data. 
+
+The model should use only the following variables from the dataset:
+• Pickup date and time
+• Pickup location
+• Dropoff location
+• Number of passengers
+• Rate code
+• Payment method
+
+Optional: consider enriching the dataset with external variables, such as weather conditions, holidays and seasonality to enhance prediction accuracy.
+
+Evaluate the model using Root Mean Squared Error (RMSE) on predicted vs. actual trip profitability values for 2024 trips (you'll need to repeat section 0-2 for trips in 2024)
+
+
+### 2024 data
+
+We perform the same analysis and computation for the year 2024 
+
+```{r}
+
+taxicab24 <- read.csv("taxicab24.csv")
+taxicab24 <- taxicab24 %>%
+  mutate(
+    store_and_fwd_flag = as.factor(store_and_fwd_flag),
+    ratecodeid = as.factor(ratecodeid),
+    payment_type = as.factor(payment_type),
+    vendorid = as.factor(vendorid),
+    pulocationid = as.factor(pulocationid),
+    dolocationid = as.factor(dolocationid)
+  )
+taxicab24_clean <- taxicab24 %>% 
+  distinct()
+taxicab24_clean$tpep_dropoff_datetime <- as.POSIXct(taxicab24_clean$tpep_dropoff_datetime, format="%Y-%m-%d %H:%M:%S")
+taxicab24_clean$tpep_pickup_datetime <- as.POSIXct(taxicab24_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S")
+
+taxicab24_clean$date_only <- as.Date(taxicab24_clean$date_only)
+taxicab24_clean <- taxicab24_clean %>%
+  filter(date_only>"2023-12-31")
+taxicab24_clean <- taxicab24_clean %>% 
+  filter(tpep_pickup_datetime <= tpep_dropoff_datetime)
+taxicab24_clean <- taxicab24_clean %>% 
+  filter(tpep_pickup_datetime != tpep_dropoff_datetime)
+taxicab24_clean <- taxicab24_clean %>%
+  filter(trip_distance > 0.01 & trip_distance < 100) %>%
+  filter(total_amount > 0 & total_amount < 800)
+
+
+taxicab24_clean$fare_amount[is.na(taxicab24_clean$fare_amount)] <- median(taxicab24_clean$fare_amount, na.rm = TRUE)
+taxicab24 <- taxicab24_clean %>%
+  mutate(
+    fare_amount = ifelse(fare_amount < 0, 0, fare_amount),
+    extra = ifelse(extra < 0, 0, extra),
+    mta_tax = ifelse(mta_tax < 0, 0, mta_tax)
+  )
+
+
+# Definire i valori validi per 'store_and_fwd_flag'
+valid_flags <- c('N', 'Y', 'n', 'y', 'no', 'yes', 'ye', 'ys')
+# Filtrare il dataframe per mantenere solo le righe con valori validi
+taxicab24 <- taxicab24 %>% filter(store_and_fwd_flag %in% valid_flags)
+
+# Mappare i valori in 0 e 1
+taxicab24$store_and_fwd_flag <- recode(taxicab24$store_and_fwd_flag, 
+                                      'N' = 0, 'Y' = 1, 
+                                      'n' = 0, 'y' = 1, 
+                                      'no' = 0, 'yes' = 1, 
+                                      'ye' = 1, 'ys' = 1)
+
+
+taxicab24 <- taxicab24 %>%
+  mutate(store_and_fwd_flag = as.factor(store_and_fwd_flag))
+
+taxicab24 <- taxicab24 %>%
+  mutate(ratecodeid = ifelse(ratecodeid == 99, 1, ratecodeid))
+
+taxicab24 <- taxicab24 %>%
+  mutate(
+    store_and_fwd_flag = as.factor(store_and_fwd_flag),
+    ratecodeid = as.factor(ratecodeid),
+    payment_type = as.factor(payment_type),
+    vendorid = as.factor(vendorid),
+    pulocationid = as.factor(pulocationid),
+    dolocationid = as.factor(dolocationid)
+  )
+
+
+
+
+taxicab24 <- taxicab24 %>%
+  filter(trip_distance > 0, fare_amount > 0, total_amount > 0, passenger_count > 0, tip_amount >= 0)
+
+# Filtrare le righe con valori positivi per le altre colonne
+taxicab24 <- taxicab24 %>%
+  filter(congestion_surcharge >= 0, improvement_surcharge >= 0, tolls_amount >= 0, 
+         tip_amount >= 0, extra >= 0, mta_tax >= 0)
+
+
+# Converti i nomi delle colonne in minuscolo in entrambi i dataframe
+colnames(zones_df) <- tolower(colnames(zones_df))
+colnames(taxicab24) <- tolower(colnames(taxicab24))
+
+# Funzione per unire i dati del taxi con i dati delle zone
+merge_taxi_with_zones <- function(taxi_df, zones_df) {
+  
+  # Verifica i nomi delle colonne per assicurarsi che siano corretti
+  if (!'pulocationid' %in% colnames(taxi_df) | !'dolocationid' %in% colnames(taxi_df)) {
+    stop("Le colonne pulocationid o dolocationid non sono presenti in taxicab1.")
+  }
+  
+  if (!'locationid' %in% colnames(zones_df)) {
+    stop("La colonna locationid non è presente in zones_df.")
+  }
+  
+  # Unisci il dataframe dei taxi con il dataframe delle zone basandosi sull'ID di pickup (PULocationID)
+  
+    adds$date_only <-  as.Date(adds$date_only)
+
+  merged_data <- taxicab24_clean
+  taxicab24_clean$date_only <- as.Date(taxicab24_clean$date_only)
+  taxicab24_clean <- taxicab24_clean %>%
+  left_join(adds)
+  taxicab24_clean$is_holiday <- as.factor(taxicab24_clean$is_holiday)
+
+  merged_df <- merge(taxi_df, zones_df, by.x = 'pulocationid', by.y = 'locationid', all.x = TRUE)
+  
+  # Rimuovi la colonna duplicata LocationID dalla fusione del pickup
+  merged_df <- merged_df[, !names(merged_df) %in% 'locationid']
+  
+  # Rinomina le colonne per borough, zona e service zone del pickup
+  colnames(merged_df)[colnames(merged_df) == 'borough'] <- 'PU_borough'
+  colnames(merged_df)[colnames(merged_df) == 'zone'] <- 'PU_zone'
+  colnames(merged_df)[colnames(merged_df) == 'service_zone'] <- 'PU_service_zone'
+
+  
+  # Unisci di nuovo con il dataframe delle zone basandosi sull'ID di dropoff (DOLocationID)
+  merged_df <- merge(merged_df, zones_df, by.x = 'dolocationid', by.y = 'locationid', all.x = TRUE)
+  
+  # Rimuovi la colonna duplicata LocationID dalla fusione del dropoff
+  merged_df <- merged_df[, !names(merged_df) %in% 'locationid']
+  
+  # Rinomina le colonne per borough, zona e service zone del dropoff
+  colnames(merged_df)[colnames(merged_df) == 'borough'] <- 'DO_borough'
+  colnames(merged_df)[colnames(merged_df) == 'zone'] <- 'DO_zone'
+  colnames(merged_df)[colnames(merged_df) == 'service_zone'] <- 'DO_service_zone'
+  
+  return(merged_df)
+}
+
+# Usa la funzione sul dataframe taxicab1
+taxicab24_with_zones <- merge_taxi_with_zones(taxi_df = taxicab24, zones_df = zones_df)
+
+
+adds <- read.csv('weatherandholidays.unknown')
+adds$date_only <-  as.Date(adds$date_only)
+taxicab24_with_zones$date_only <- as.Date(taxicab24_with_zones$date_only)
+merged_data <- taxicab24_with_zones %>%
+  left_join(adds)
+merged_data$is_holiday <- as.factor(merged_data$is_holiday)
+
+taxicab24_clean <- merged_data
+
+# Create a new column for trip revenue
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(revenue = fare_amount + extra + mta_tax + improvement_surcharge 
+         + tolls_amount + congestion_surcharge + airport_fee)
+
+taxicab24_clean$tpep_dropoff_datetime <- as.POSIXct(taxicab24_clean$tpep_dropoff_datetime, format="%Y-%m-%d %H:%M:%S")
+taxicab24_clean$tpep_pickup_datetime <- as.POSIXct(taxicab24_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S")
+
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(trip_duration = as.numeric(difftime(tpep_dropoff_datetime, tpep_pickup_datetime, units = "mins")))
+
+medians_df <- taxicab24_clean %>%
+  group_by(pulocationid, dolocationid) %>%
+  summarize(median_duration = median(trip_duration, na.rm = TRUE), .groups = 'drop')
+
+taxicab24_clean <- taxicab24_clean %>%
+  left_join(medians_df, by = c("pulocationid", "dolocationid"))
+
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(trip_duration = ifelse(trip_duration > 500, median_duration, trip_duration)) %>%
+  select(-median_duration) 
+
+taxicab24_clean <- taxicab24_clean %>%
+  filter(trip_duration >1)
+
+
+taxicab24_clean <- taxicab24_clean %>%
+  filter(trip_duration<500)
+
+
+
+taxicab24_clean$duration_distance_ratio <- taxicab24_clean$trip_duration / taxicab24_clean$trip_distance
+taxicab24_clean <- taxicab24_clean[taxicab24_clean$duration_distance_ratio <= 9, ]
+taxicab24_clean <- taxicab24_clean[taxicab24_clean$duration_distance_ratio >= 2, ]
+
+# Average price per gallon (USD per gallon)
+fuel_price_per_gallon <- 1.543  
+
+# Taxi fuel consumption per liter every 100 KM
+l_per_100km <- 10  # example of consumption in liters per 100 Km
+
+# Convert the fuel consumption in liters per 100 km in miles per gallon (mpg)
+mpg <- 235.2 / l_per_100km
+
+# Compute the cost of every trip
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(fuel_cost = (trip_distance / mpg) * fuel_price_per_gallon)
+
+maintenance_cost_per_mile <- 0.10  # Estimate of maintenance cost per mile
+
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(maintenance_cost = trip_distance * maintenance_cost_per_mile)
+
+
+
+# Defining real tariffs
+rate_per_mile_nonWAV <- 1.360
+rate_per_mile_WAV <- 1.760
+rate_per_minute <- 0.583
+
+rate_per_mile_out_of_town_nonWAV <- 1.576
+rate_per_mile_out_of_town_WAV <- 2.044
+rate_per_minute_out_of_town <- 0.675
+
+# Create column 'driver_cost' based on the trip time
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(driver_cost = case_when(
+    ratecodeid %in% c(2,3,4,5) ~ (trip_distance * rate_per_mile_out_of_town_nonWAV) + (trip_duration * rate_per_minute_out_of_town),
+    TRUE ~ (trip_distance * rate_per_mile_nonWAV) + (trip_duration * rate_per_minute)
+  ))
+
+
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(total_cost = fuel_cost + maintenance_cost + driver_cost)
+
+taxicab24_clean <- taxicab24_clean %>%
+  mutate(profit = revenue - total_cost)
+```
+
+
+
+
+
+### Filter Relevant Columns
+
+We will retain only the required columns from the dataset:
+
+```{r}
+taxi_data <- taxicab1_clean %>%
+  select(tpep_pickup_datetime, pulocationid, dolocationid, passenger_count, 
+         ratecodeid, payment_type, temp, is_holiday, uvindex, snow, precip, 
+         duration_distance_ratio, profit)
+```
+
+### Extract Features from tpep_pickup_datetime
+
+Extract hour, day of the week, and month for seasonality:
+
+```{r}
+taxi_data <- taxi_data %>%
+  mutate(pickup_hour = hour(tpep_pickup_datetime),
+         pickup_day = wday(tpep_pickup_datetime, label = TRUE),
+         pickup_month = month(tpep_pickup_datetime, label = TRUE))
+```
+
+
+
+### Split the Data
+
+Let's split your data into training and testing sets. 
+I’ll also handle the possibility that the pickup_datetime might need to be transformed into usable features like day_of_week or hour_of_day
+
+```{r}
+taxicab1_clean$pickup_datetime <- as.POSIXct(taxicab1_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S")
+taxi_data$is_holiday <- as.factor(taxi_data$is_holiday)
+
+taxi_data <- taxi_data %>%
+  mutate(
+    day_of_week = weekdays(tpep_pickup_datetime),
+    hour_of_day = format(tpep_pickup_datetime, "%H")
+  )
+
+```
+
+
+We do the same for the 2024 dataset
+
+```{r}
+taxi_data24 <- taxicab24_clean %>%
+  select(tpep_pickup_datetime, pulocationid, dolocationid, passenger_count, 
+         ratecodeid, payment_type, temp, is_holiday, uvindex, snow, precip, 
+         duration_distance_ratio, profit)
+
+taxi_data24 <- taxi_data24 %>%
+  mutate(pickup_hour = hour(tpep_pickup_datetime),
+         pickup_day = wday(tpep_pickup_datetime, label = TRUE),
+         pickup_month = month(tpep_pickup_datetime, label = TRUE))
+
+taxicab24_clean$pickup_datetime <- as.POSIXct(taxicab24_clean$tpep_pickup_datetime, format="%Y-%m-%d %H:%M:%S")
+taxi_data24$is_holiday <- as.factor(taxi_data24$is_holiday)
+
+taxi_data24 <- taxi_data24 %>%
+  mutate(
+    day_of_week = weekdays(tpep_pickup_datetime),
+    hour_of_day = format(tpep_pickup_datetime, "%H")
+  )
+
+
+```
+
+
+### Build the Model
+
+```{r}
+# Filter the data for the top 10 locations
+top_pulocations <- names(sort(table(taxi_data$pulocationid), decreasing = TRUE))[1:10]
+top_dolocations <- names(sort(table(taxi_data$dolocationid), decreasing = TRUE))[1:10]
+
+filtered_data <- taxi_data[taxi_data$pulocationid %in% top_pulocations & taxi_data$dolocationid %in% top_dolocations, ]
+```
+
+
+Now we’ll build the model to predict the operating_margin using the selected features. 
+
+```{r}
+# Install car package
+if (!require("car")) install.packages("car")
+library(car)
+
+# Create the model with reduced predictors
+model_filtered <- lm(profit ~ pulocationid + dolocationid + passenger_count + ratecodeid + payment_type +
+                     temp + uvindex + snow + precip + duration_distance_ratio + is_holiday, 
+                     data = filtered_data)
+
+# Check the VIF for the filtered model
+vif(model_filtered)
+```
+	•	pulocationid: The VIF of 107.36 is quite high. This indicates that the pulocationid variable has a high degree of collinearity with other variables in the model, even after filtering to the top 10 locations. 
+	•	dolocationid: The VIF for dolocationid is 1.26, which is acceptable. This means that it doesn’t suffer from significant multicollinearity.
+	•	ratecodeid: The VIF of 70.52 is also quite high. This suggests that ratecodeid is collinear with other variables. It might be worth investigating the distribution of ratecodeid or simplifying it.
+The rest of the variables have VIFs close to 1, which indicates that they do not suffer from multicollinearity issues.
+
+
+```{r}
+# Update the model with selected predictors and possible interaction terms
+model_updated <- lm(profit ~ pulocationid + dolocationid + passenger_count + ratecodeid + 
+                    payment_type + temp + I(temp^2) + uvindex + snow + precip + 
+                    duration_distance_ratio + is_holiday + 
+                    pulocationid:passenger_count + dolocationid:passenger_count, 
+                    data = filtered_data)
+
+# Check the VIF again after modifications
+vif(model_updated)
+```
+
+```{r}
+#Evaluate the Model
+
+#After training the model, you can evaluate its performance by comparing predicted values with actual values from the test dataset.
+
+# Levels on the training dataset
+levels(model_updated$model$pulocationid)
+levels(model_updated$model$dolocationid)
+
+# Levels in taxi_data24
+levels(taxi_data24$pulocationid)
+levels(taxi_data24$dolocationid)
+
+# Align both levels of pulocationid
+taxi_data24$pulocationid <- factor(taxi_data24$pulocationid, levels = levels(model_updated$model$pulocationid))
+taxi_data24$dolocationid <- factor(taxi_data24$dolocationid, levels = levels(model_updated$model$dolocationid))
+
+# Remove levels external to the model
+taxi_data24 <- taxi_data24 %>%
+  filter(pulocationid %in% levels(model_updated$model$pulocationid))
+
+taxi_data24 <- taxi_data24 %>%
+  filter(dolocationid %in% levels(model_updated$model$dolocationid))
+
+# Perform prediction on the set
+predictions_model_up <- predict(model_updated, taxi_data24)
+
+# Find RMSE (Root Mean Squared Error)
+rmse <- sqrt(mean((predictions_model_up - taxi_data24$profit)^2, na.rm = TRUE))
+print(paste("RMSE: ", rmse))
+
+
+```
+
+
+The interaction terms between pulocationid and passenger_count, as well as dolocationid and passenger_count, have very high VIFs. 
+Let's consider removing these interactions or only using a limited set of interactions.
+
+```{r}
+model_reduced <- lm(profit ~ pulocationid + dolocationid + passenger_count + ratecodeid + 
+                    payment_type + temp + I(temp^2) + uvindex + snow + precip + 
+                    duration_distance_ratio + is_holiday, data = filtered_data)
+
+summary(model_reduced)
+```
+---
+1.	Significance of Predictors:
+	•	pulocationid and dolocationid variables remain highly significant, with most of their levels showing very low p-values (all < 0.05).
+	•	passenger_count is statistically significant with a negative coefficient (-0.0744), indicating that as passenger count increases, profit tends to decrease, which is a meaningful relationship.
+	•	ratecodeid has some mixed results:
+	•	ratecodeid2 has a negative coefficient and t-value, meaning it negatively influences the profit and remains significant due to the low p-value.
+	•	ratecodeid3 and ratecodeid4 have very significant positive coefficients, indicating that these rate codes have a significant positive effect on profit.
+	•	payment_type categories (especially type 2 and 3) are highly significant.
+	•	temp and I(temp^2) show insignificant relationships with profit (negative for temp and positive for temp^2), indicating a quadratic relationship where profits decrease slightly with temperature but increase at a certain threshold.
+2.	Other Significant Variables:
+	•	snow and precip have significant effects on profit, with snow having a positive effect and precip showing a negative relationship.
+	•	duration_distance_ratio has a large negative effect on profit, suggesting that a higher ratio of duration to distance reduces profit
+significantly.
+  •	is_holiday1 appear to be significant, though not by much since it barely exceed the p-value, and has a slightly negative impact due to the negative coefficient.
+	3.	Non-significant Variables:
+	•	uvindex is not significant (p-values > 0.05), implying they do not have a significant impact on profit in this model. This suggests that these variables might not be essential for explaining profit variation in this dataset.
+	4.	Model Fit:
+	•	The Adjusted R-squared is 0.7197, which suggests that approximately 71.97% of the variation in profit is explained by the predictors in this model. This is a decent fit for a linear regression model, but there might still be room for improvement.
+	
+---
+
+
+We can try limiting pulocationid and dolocationid to the top 10 most frequent locations. 
+This would reduce the complexity and the collinearity issues.
+
+```{r}
+top_pulocationid <- names(sort(table(filtered_data$pulocationid), decreasing = TRUE)[1:10])
+filtered_data_r <- filtered_data[filtered_data$pulocationid %in% top_pulocationid, ]
+
+top_dolocationid <- names(sort(table(filtered_data$dolocationid), decreasing = TRUE)[1:10])
+filtered_data_r <- filtered_data[filtered_data$dolocationid %in% top_dolocationid, ]
+
+```
+
+```{r}
+model_reduced_r <- lm(profit ~ pulocationid + dolocationid + passenger_count + ratecodeid + 
+                    payment_type + temp + I(temp^2) + uvindex + snow + precip + 
+                    duration_distance_ratio + is_holiday, data = filtered_data_r)
+
+summary(model_reduced_r)
+```
+
+Insignificant Variables:
+	•	is_holiday: The effect of holidays becomes more significant (p-value = 0.005439) respcet to the previous model, suggesting holidays might impact the profit in this model.
+	•	uvindex: The ultraviolet index is not significant in this context (p-value = 0.2452).
+
+The Multiple R-squared is 0.7198, indicating that approximately 71.98% of the variability in the profit is explained by the variables in the model.
+	•	The Adjusted R-squared is 0.7197, which is very close to the R-squared, indicating that the model is stable and not overfitting.
+	•	The F-statistic is extremely high (1.392e+04), with a very small p-value (< 2.2e-16), indicating that the model as a whole is statistically significant.
+
+--- 
+
+Adding interaction terms to the model can help capture more complex relationships between variables, where the effect of one variable depends on the level of another.
+
+For example, let's add
+•	temp * passenger_count, because they would add the main effects of temp and passenger_count as well as their interaction term.
+	•	Similarly, pulocationid * dolocationid would capture the interaction between these two location variables.
+
+```{r}
+model_interaction <- lm(profit ~ pulocationid * dolocationid + passenger_count * ratecodeid + 
+                        payment_type * temp + I(temp^2) + uvindex + snow + precip + 
+                        duration_distance_ratio + is_holiday, data = filtered_data_r)
+summary(model_interaction)
+```
+	•	The intercept is highly significant (p < 2e-16), meaning the base level of profit when all variables are at their reference levels is significantly different from zero.
+	•	Pulocationid and Dolocationid have multiple significant coefficients, indicating their influence on the profit variable. Most of these coefficients are significant with very low p-values (< 2e-16).
+	•	Passenger count, rate code, payment type, and other variables like temperature and snow also have significant coefficients that influence the outcome.
+	
+	
+
+
+### Evaluate the Model
+
+After training the model, you can evaluate its performance by comparing predicted values with actual values from the test dataset.
+```{r}
+# Make predictions on the test set
+predictions <- predict(model_interaction, taxi_data24)
+
+# Calculate RMSE (Root Mean Squared Error)
+rmse <- sqrt(mean((predictions - taxi_data24$profit)^2))
+print(paste("RMSE: ", rmse))
+```
+RMSE 3.208 is a strong result proving the validity of the model.
+
+	
+##RANDOM FOREST
+
+Let's define the features and target for the Random Forest model
+
+Target Variable:
+\text{Operating Margin} = \frac{\text{Total Revenue} - \text{Total Costs}}{\text{Total Revenue}}
+The target in your model will be operating_margin.
+
+Features (Independent Variables):
+These are the variables you’ll use to predict the operating_margin. Based on the analysis you’ve provided, the features can include the following:
+	1.	pickup_hour: The hour when the trip was picked up (from the tpep_pickup_datetime).
+	2.	pickup_day: The day of the week when the trip was picked up (also from the tpep_pickup_datetime).
+	3.	pickup_month: The month when the trip was picked up (from the tpep_pickup_datetime).
+	4.	pulocationid: Pickup location ID.
+	5.	dolocationid: Dropoff location ID.
+	6.	passenger_count: The number of passengers in the trip.
+	7.	ratecodeid: The rate code for the trip (e.g., different rates for different types of trips).
+	8.	payment_type: The payment method used for the trip (e.g., credit card, cash, etc.).
+	9.	pickup_date: The actual date the trip was picked up.
+#to add	10.	weather_conditions: External feature related to weather conditions (if included).
+	11.	seasonality: Whether the trip is in a busy or off-peak season (derived from month and day of the week).
+	
+	
+	
+Preparing Data:
+```{r}
+# Define the features based on your requirement
+features <- c("tpep_pickup_datetime", "pulocationid", "dolocationid", 
+              "passenger_count", "ratecodeid", "payment_type")
+
+# Define the target column
+target <- "profit"
+```
+
+
+```{r}
+# Prepare the training and test data 
+train_data_rf <- taxi_data[, c(features, target)]
+test_data_rf <- taxi_data24[, c(features, target)]
+```
+
+Let's then extract Features from the tpep_pickup_datetime such as hour, day of the week, and month
+
+```{r}
+# Extract hour, day of the week, and month from pickup_datetime for seasonality
+train_data_rf <- train_data_rf %>%
+  mutate(
+    pickup_hour = hour(tpep_pickup_datetime),
+    pickup_day = wday(tpep_pickup_datetime, label = TRUE),
+    pickup_month = month(tpep_pickup_datetime, label = TRUE)
+  )
+
+test_data_rf <- test_data_rf %>%
+  mutate(
+    pickup_hour = hour(tpep_pickup_datetime),
+    pickup_day = wday(tpep_pickup_datetime, label = TRUE),
+    pickup_month = month(tpep_pickup_datetime, label = TRUE)
+  )
+```
+
+For Random Forest, let's ensure that the categorical variables are factors
+
+```{r}
+# Convert categorical columns to factors
+train_data_rf$pulocationid <- as.factor(train_data_rf$pulocationid)
+train_data_rf$dolocationid <- as.factor(train_data_rf$dolocationid)
+train_data_rf$ratecodeid <- as.factor(train_data_rf$ratecodeid)
+train_data_rf$payment_type <- as.factor(train_data_rf$payment_type)
+
+test_data_rf$pulocationid <- as.factor(test_data_rf$pulocationid)
+test_data_rf$dolocationid <- as.factor(test_data_rf$dolocationid)
+test_data_rf$ratecodeid <- as.factor(test_data_rf$ratecodeid)
+test_data_rf$payment_type <- as.factor(test_data_rf$payment_type)
+```
+
+```{r}
+# Check the first few rows of the prepared training and test data
+head(train_data_rf)
+head(test_data_rf)
+```
+
+```{r}
+# Check the frequency of each category in 'pulocationid' and 'dolocationid'
+table(train_data_rf$pulocationid)
+table(train_data_rf$dolocationid)
+
+# For example, keep only the top 10 most frequent locations and assign the rest to "Other"
+top_pulocationid <- names(sort(table(train_data_rf$pulocationid), decreasing = TRUE))[1:10]
+train_data_rf$pulocationid <- ifelse(train_data_rf$pulocationid %in% top_pulocationid, 
+                                      as.character(train_data_rf$pulocationid), "Other")
+test_data_rf$pulocationid <- ifelse(test_data_rf$pulocationid %in% top_pulocationid, 
+                                    as.character(test_data_rf$pulocationid), "Other")
+
+top_dolocationid <- names(sort(table(train_data_rf$dolocationid), decreasing = TRUE))[1:10]
+train_data_rf$dolocationid <- ifelse(train_data_rf$dolocationid %in% top_dolocationid, 
+                                      as.character(train_data_rf$dolocationid), "Other")
+test_data_rf$dolocationid <- ifelse(test_data_rf$dolocationid %in% top_dolocationid, 
+                                    as.character(test_data_rf$dolocationid), "Other")
+
+# Convert to factors again after grouping
+train_data_rf$pulocationid <- as.factor(train_data_rf$pulocationid)
+train_data_rf$dolocationid <- as.factor(train_data_rf$dolocationid)
+test_data_rf$pulocationid <- as.factor(test_data_rf$pulocationid)
+test_data_rf$dolocationid <- as.factor(test_data_rf$dolocationid)
+```
+
+
+```{r}
+# Load the randomForest package if not already loaded
+library(randomForest)
+
+# Train the random forest model
+rf_model <- randomForest(profit ~ pickup_hour + pickup_day + pickup_month + 
+                         pulocationid + dolocationid + passenger_count + ratecodeid + 
+                         payment_type, data = train_data_rf)
+
+# Check the model summary
+print(rf_model)
+```
+
+Note: Random Forests is taking too long to perform
+
+
+## XGBoost (Extreme Gradient Boosting) with standardization 
+
+It can handle large datasets efficiently and often performs better than random forests 
+
+```{r}
+install.packages("xgboost")
+```
+Let's prepare the data 
+
+XGBoost requires the data to be in a matrix format, and categorical variables should be encoded as factors or integer values.
+
+```{r}
+# Load the xgboost package
+library(xgboost)
+
+# Define the features based on your requirement
+features <- c("tpep_pickup_datetime", "pulocationid", "dolocationid", 
+              "passenger_count", "ratecodeid", "payment_type")
+
+# Standardize numerical features
+numeric_features <- c("passenger_count", "pickup_hour", "pickup_day", "pickup_month")
+
+train_data_xgb[numeric_features] <- scale(train_data_xgb[numeric_features])
+test_data_xgb[numeric_features] <- scale(test_data_xgb[numeric_features])
+
+# Convert categorical variables to integer encoding
+train_data_xgb$pulocationid <- as.integer(as.factor(train_data_xgb$pulocationid))
+train_data_xgb$dolocationid <- as.integer(as.factor(train_data_xgb$dolocationid))
+train_data_xgb$ratecodeid <- as.integer(as.factor(train_data_xgb$ratecodeid))
+train_data_xgb$payment_type <- as.integer(as.factor(train_data_xgb$payment_type))
+
+test_data_xgb$pulocationid <- as.integer(as.factor(test_data_xgb$pulocationid))
+test_data_xgb$dolocationid <- as.integer(as.factor(test_data_xgb$dolocationid))
+test_data_xgb$ratecodeid <- as.integer(as.factor(test_data_xgb$ratecodeid))
+test_data_xgb$payment_type <- as.integer(as.factor(test_data_xgb$payment_type))
+
+# Check the first few rows to confirm standardization
+head(train_data_xgb)
+head(test_data_xgb)
+```
+
+
+```{r}
+# Define the target column
+target <- "profit"
+
+# Prepare the training and test data 
+train_data_xgb <- taxi_data[, c(features, target)]
+test_data_xgb <- taxi_data24[, c(features, target)]
+
+# Extract hour, day of the week, and month from pickup_datetime for seasonality
+train_data_xgb <- train_data_xgb %>%
+  mutate(
+    pickup_hour = hour(tpep_pickup_datetime),
+    pickup_day = wday(tpep_pickup_datetime, label = FALSE),  # Numeric for XGBoost
+    pickup_month = month(tpep_pickup_datetime, label = FALSE)
+  ) %>%
+  select(-tpep_pickup_datetime)  # Remove original datetime column
+
+test_data_xgb <- test_data_xgb %>%
+  mutate(
+    pickup_hour = hour(tpep_pickup_datetime),
+    pickup_day = wday(tpep_pickup_datetime, label = FALSE),
+    pickup_month = month(tpep_pickup_datetime, label = FALSE)
+  ) %>%
+  select(-tpep_pickup_datetime)
+
+
+# Time-based features: Include is_weekend (pickup_day > 5), rush_hour (07-09 AM, 16-19 PM).
+# Interaction features: Try pickup_hour * passenger_count to capture demand trends.
+
+train_data_xgb <- train_data_xgb %>%
+  mutate(
+    is_weekend = ifelse(pickup_day > 5, 1, 0),
+    rush_hour = ifelse(pickup_hour %in% c(7:9, 16:19), 1, 0)
+  )
+test_data_xgb <- test_data_xgb %>%
+  mutate(
+    is_weekend = ifelse(pickup_day > 5, 1, 0),
+    rush_hour = ifelse(pickup_hour %in% c(7:9, 16:19), 1, 0)
+  )
+
+
+# Check the first few rows of the prepared training and test data
+head(train_data_xgb)
+head(test_data_xgb)
+
+```
+
+Let's train the XGBoost model
+
+```{r}
+library(xgboost)
+library(Matrix)
+
+# Prepare data for XGBoost
+train_matrix <- xgb.DMatrix(
+  data = as.matrix(train_data_xgb[, setdiff(names(train_data_xgb), target)]), 
+  label = train_data_xgb[[target]]
+)
+
+test_matrix <- xgb.DMatrix(
+  data = as.matrix(test_data_xgb[, setdiff(names(test_data_xgb), target)]), 
+  label = test_data_xgb[[target]]
+)
+
+# Set up parameters for XGBoost
+params <- list(
+  objective = "reg:squarederror",  # for regression tasks
+  booster = "gbtree",              # using tree-based boosting
+  eta = 0.05,                      # reduced learning rate for better generalization
+  max_depth = 7,                   # slightly deeper trees
+  subsample = 0.8,                 # fraction of samples to train on
+  colsample_bytree = 0.8,          # fraction of features to train on
+  min_child_weight = 3,            # avoid overfitting by requiring minimum data in leaf nodes
+  gamma = 0.1                      # regularization to avoid overfitting
+)
+
+# Train the XGBoost model
+xgb_model <- xgb.train(
+  params = params,
+  data = train_matrix,
+  nrounds = 150,  # increased rounds for more learning
+  watchlist = list(train = train_matrix, test = test_matrix),  # monitoring
+  early_stopping_rounds = 15,  # stops if no improvement
+  verbose = 1
+)
+```
+
+
+
+```{r}
+# Make predictions on the test set
+xgb_predictions <- predict(xgb_model, test_matrix)
+
+# Calculate RMSE (Root Mean Squared Error) on the test set
+test_rmse <- sqrt(mean((xgb_predictions - test_labels)^2))
+print(paste("Test RMSE: ", test_rmse))
+```
+
+The Test RMSE: 0.0964 means that the model’s predictions are, on average, off by 0.0976 units of the target variable.
+
+The Test RMSE of 0.0964 is a relatively low value, indicating that the XGBoost model is making accurate predictions on the test data. This suggests that the model generalizes well and isn’t overfitting. Since RMSE penalizes larger errors, this result suggests that the model maintains consistent performance with relatively few large errors.
+
+
+```{r}
+# Plot feature importance
+xgb.importance(model = xgb_model)
+```
+---
+
+Let's try to use hyperparameter tuning  to improve the XGBoost model.
+We now try to loop through the values and evaluate performance using cross-validation.
+
+```{r}
+library(xgboost)
+library(caret)
+
+# Define parameter grid
+params_grid <- expand.grid(
+  max_depth = c(6, 7, 8),
+  eta = c(0.01, 0.05, 0.1),
+  colsample_bytree = c(0.7, 0.8, 0.9),
+  subsample = c(0.7, 0.8, 0.9),
+  min_child_weight = c(1, 3, 5),
+  gamma = c(0, 0.1, 0.2)
+)
+
+# Initialize best score and parameters
+best_rmse <- Inf
+best_params <- list()
+
+# Loop through parameter combinations
+for (i in 1:nrow(params_grid)) {
+  params <- list(
+    objective = "reg:squarederror",
+    booster = "gbtree",
+    eta = params_grid$eta[i],
+    max_depth = params_grid$max_depth[i],
+    colsample_bytree = params_grid$colsample_bytree[i],
+    subsample = params_grid$subsample[i],
+    min_child_weight = params_grid$min_child_weight[i],
+    gamma = params_grid$gamma[i]
+  )
+  
+  # Cross-validation
+  cv_results <- xgb.cv(
+    params = params,
+    data = train_matrix,
+    nrounds = 150,
+    nfold = 5,
+    early_stopping_rounds = 10,
+    metrics = "rmse",
+    verbose = FALSE
+  )
+  
+  # Get the best RMSE
+  mean_rmse <- min(cv_results$evaluation_log$test_rmse_mean)
+  
+  # Update best parameters if current RMSE is lower
+  if (mean_rmse < best_rmse) {
+    best_rmse <- mean_rmse
+    best_params <- params
+  }
+}
+
+# Print best parameters and RMSE
+print(best_params)
+print(paste("Best RMSE:", best_rmse))
+```
+
+
+After finding the best parameter let's train the final model
+```{r}
+final_model <- xgb.train(
+  params = best_params,
+  data = train_matrix,
+  nrounds = 150,
+  watchlist = list(train = train_matrix),
+  early_stopping_rounds = 10,
+  verbose = TRUE
+)
+
+xgb.save(final_model, "xgb_model_final.model")
+```
+
+
+---
+
+Alternative: Bayesian Optimization
+Instead of Grid Search, we can use Bayesian Optimization, which is more efficient for finding optimal parameters:
+
+```{r}
+library(ParBayesianOptimization)
+
+# Define the function to optimize
+xgb_optimize <- function(eta, max_depth, colsample_bytree, subsample, min_child_weight, gamma) {
+  params <- list(
+    objective = "reg:squarederror",
+    booster = "gbtree",
+    eta = eta,
+    max_depth = round(max_depth),
+    colsample_bytree = colsample_bytree,
+    subsample = subsample,
+    min_child_weight = round(min_child_weight),
+    gamma = gamma
+  )
+
+  # Perform cross-validation
+  cv_results <- xgb.cv(
+    params = params,
+    data = train_matrix,
+    nrounds = 150,
+    nfold = 5,
+    early_stopping_rounds = 10,
+    metrics = "rmse",
+    verbose = FALSE
+  )
+
+  return(-min(cv_results$evaluation_log$test_rmse_mean))  # Minimize RMSE (negative for maximization)
+}
+
+# Run Bayesian Optimization
+opt_results <- bayesOpt(
+  FUN = xgb_optimize,
+  bounds = list(
+    eta = c(0.01, 0.1),
+    max_depth = c(6, 10),
+    colsample_bytree = c(0.7, 0.9),
+    subsample = c(0.7, 0.9),
+    min_child_weight = c(1, 5),
+    gamma = c(0, 0.2)
+  ),
+  initPoints = 10,
+  iters.n = 30
+)
+
+# Get the best parameters
+best_params_bayes <- getBestPars(opt_results)
+print(best_params_bayes)
+```
+
+Let's again train the final model
+```{r}
+final_model2 <- xgb.train(
+  params = best_params_bayes,
+  data = train_matrix,
+  nrounds = 150,
+  watchlist = list(train = train_matrix),
+  early_stopping_rounds = 10,
+  verbose = TRUE
+)
+
+xgb.save(final_model2, "xgb_model_final2.model")
+```
+
+--- 
+The models used before are quite simple, we can try using cross validation to better improve it
+Model Evaluation and Hyperparameter Tuning
+
+```{r}
+# Perform cross-validation for hyperparameter tuning
+cv_results <- xgb.cv(
+  data = train_matrix, 
+  label = train_labels, 
+  params = params, 
+  nrounds = 100, 
+  nfold = 5,  # 5-fold cross-validation
+  early_stopping_rounds = 10,  # Stop if no improvement after 10 rounds
+  metrics = "rmse",  # Evaluate performance using RMSE
+  verbose = 1
+)
+
+# Display cross-validation results
+print(cv_results$evaluation_log)
+```
+
+The training RMSE (Root Mean Squared Error) decreases steadily, indicating that the model is improving with each round.
+The test RMSE also decreases, suggesting that the model is generalizing well to the validation data.
+The process is running 100 rounds of training and testing using 5-fold cross-validation, where each fold trains on different portions of the data and evaluates on the remaining portion.
+
+
+```{r}
+# Plot feature importance
+xgb.importance(model = xgb_model) %>%
+  xgb.plot.importance(top_n = 10)
+```
+
+The feature importance analysis reveals that Rate Code ID is the most influential factor in the XGBoost model, indicating that the assigned rate type significantly impacts the operating margin. Pick-up Location (PuLocationID) follows as the second most important feature, suggesting that the starting point of a trip plays a crucial role in predicting the outcome.
+
+Pick-up Hour ranks third, highlighting the importance of time-related factors, likely due to variations in demand and fare pricing at different times of the day. Payment Type appears next, which may reflect differences in customer behavior and fare structures based on payment methods.
+
+Drop-off Location (DoLocationID) is also a key factor, reinforcing the impact of trip destinations on profitability. Pick-up Day ranks sixth, suggesting that the day of the week affects travel patterns and fare dynamics. Passenger Count follows, indicating that the number of passengers has some influence, possibly due to fare adjustments for shared rides. Finally, Pick-up Month appears as the least important among the top features, but still relevant, likely due to seasonal variations in demand and pricing.
+
+
+
+
+---
+
+# Extra: Mini Challenge - Estimating the Number of Drivers
+The dataset does not include a field identifying individual vehicles or drivers. Estimate how many drivers (or vehicles) operate daily.
+Use this estimate to improve cost calculations.
+
+
+## Estimating the Number of Drivers in New York City Without Explicit Driver IDs
+
+Estimating the number of drivers in New York City (NYC) without access to explicit driver IDs is a challenging but fascinating problem. It requires creativity, careful analysis of available data, and the use of multiple approaches to refine estimates. Below, I outline several alternative methods that can be used to tackle this problem, each with its own strengths and limitations.
+
+---
+
+## 1. Trip-Based Method
+
+The trip-based method assumes that each driver completes a shift (e.g., 8–12 hours) and estimates the number of unique shifts in the dataset. This approach builds on the assumption that drivers work in continuous blocks of time, and overlapping trips can help identify unique drivers.
+
+### Refinements
+- **Remove Overlapping Trips**: Trips occurring at the same time but in different locations likely belong to different drivers.
+- **Adjust for External Factors**: Account for airport wait times, breaks, and traffic patterns, which can affect driver availability.
+- **Dynamic Adjustments**: Incorporate holidays and weather effects to refine estimates dynamically.
+
+### Pros and Cons
+- **Pros**: This method leverages actual trip data, making it grounded in real-world observations.
+- **Cons**: It relies heavily on assumptions about shift lengths and driver behavior, which may not always hold true.
+
+---
+
+## 2. Supply vs. Demand Model
+
+The supply vs. demand model estimates the number of active drivers based on the total trip demand at any given time. By calculating how many trips a driver can handle per hour, we can estimate the number of drivers required to meet demand.
+
+### Steps
+1. **Group Trips by Hourly Intervals**: Aggregate trips into hourly buckets to analyze demand patterns.
+2. **Assume Trips per Driver**: Estimate the average number of trips a driver can complete in an hour, based on trip duration.
+3. **Calculate Estimated Drivers**:
+   \[
+   \text{Estimated Drivers} = \frac{\text{Total Trips in an Hour}}{\text{Avg Trips per Driver per Hour}}
+   \]
+4. **Adjust for External Factors**: Incorporate traffic, weather, and holidays to refine the estimate.
+
+### Pros and Cons
+- **Pros**: This method avoids assumptions about shift lengths and focuses on actual demand.
+- **Cons**: Setting the "trips per driver per hour" assumption accurately can be difficult.
+
+---
+
+## 3. Revenue-Based Estimation
+
+The revenue-based method estimates the number of drivers by dividing the total revenue from fares by the average daily earnings of a driver. This approach ties the estimate to financial realities.
+
+### Steps
+1. **Calculate Total Revenue**: Use fare revenue per trip from the dataset.
+2. **Estimate Driver Earnings**: Subtract fuel, maintenance, and company fees to determine average daily earnings.
+3. **Calculate Estimated Drivers**:
+   \[
+   \text{Estimated Drivers} = \frac{\text{Total Revenue}}{\text{Avg Daily Earnings per Driver}}
+   \]
+
+### Pros and Cons
+- **Pros**: This method is grounded in financial data and can be cross-checked with external sources.
+- **Cons**: It requires external data on NYC driver earnings, which may not always be readily available.
+
+---
+
+## 4. Density-Based (Geospatial) Approach
+
+The density-based approach divides NYC into zones (e.g., grid cells or neighborhoods) and estimates the number of drivers in each zone based on trip density.
+
+### Steps
+1. **Divide NYC into Zones**: Create a grid or use existing neighborhood boundaries.
+2. **Count Unique Cars per Hour**: Identify unique vehicles in each zone during a given time period.
+3. **Assume Zone-Specific Drivers**: Assume that drivers do not move between distant zones in short time spans.
+
+### Pros and Cons
+- **Pros**: This method provides fine-grained, localized estimates and is useful for understanding spatial patterns.
+- **Cons**: It assumes drivers stay within specific zones, which may not always be true.
+
+---
+
+## 5. Network Flow Estimation (Advanced)
+
+The network flow method treats NYC trips as a network and estimates driver supply by modeling vehicle reallocation patterns across the city. This advanced approach uses graph theory and algorithms to refine estimates.
+
+### Steps
+1. **Build a Graph Network**: Represent locations as nodes and trips as edges.
+2. **Model Vehicle Reallocation**: Estimate how drivers move between pickup and drop-off points.
+3. **Use Algorithms**: Apply techniques like Markov Chain Monte Carlo (MCMC) to refine estimates.
+
+### Pros and Cons
+- **Pros**: This method captures real driver movement patterns and provides a sophisticated understanding of the system.
+- **Cons**: It requires complex modeling and significant computational resources.
+
+
+
+### Trip-Based Method
+
+
+Sort Trips by Pickup Time
+Sort the dataset by pickup time to analyze trips chronologically:
+```{r}
+taxicab1_clean <- taxicab1_clean %>% arrange(tpep_pickup_datetime)
+```
+
+Identify Overlapping Trips
+Identify overlapping trips to account for multiple drivers. If two trips overlap in time and occur in different locations, they likely belong to different drivers:
+```{r}
+
+# Convert factor columns to character
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(
+    dolocationid = as.character(dolocationid),
+    pulocationid = as.character(pulocationid)
+  )
+
+# Identify overlapping trips
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(
+    overlapping_driver = ifelse(lag(tpep_dropoff_datetime, default = first(tpep_dropoff_datetime)) > tpep_pickup_datetime & 
+                           lag(dolocationid, default = first(dolocationid)) != pulocationid, 1, 0)
+  )
+
+# Filter out overlapping drivers
+filtered_trips <- taxicab1_clean %>%
+  filter(overlapping_driver == 0)
+
+# View the filtered data
+head(filtered_trips)
+
+```
+
+Filter Out Overlapping Drivers
+Filter out overlapping trips to avoid double-counting drivers:
+```{r}
+filtered_trips <- taxicab1_clean %>%
+  mutate(
+    overlapping_driver = ifelse(lag(tpep_dropoff_datetime, default = first(tpep_dropoff_datetime)) > tpep_pickup_datetime & lag(dolocationid, default = first(dolocationid)) != pulocationid, 1, 0)
+  ) %>%
+  filter(overlapping_driver == 0)
+```
+
+
+
+Incorporate Weather, Holidays, and Traffic Data
+Use the existing weather, holiday, and traffic data to adjust trip durations and estimate driver shifts:
+
+Adjust Trip Duration Based on Weather and Traffic**:
+```{r}
+   filtered_trips <- filtered_trips %>%
+     mutate(
+       weather_severity = case_when(  # Convert weather conditions to numerical impact
+         temp > 30 ~ 1.2,  # Hot weather
+         temp < 0 ~ 1.5,   # Cold weather
+         precip > 10 ~ 1.3,  # Heavy precipitation
+         snow > 0 ~ 1.4,   # Snowy conditions
+         TRUE ~ 1          # Normal conditions
+       ),
+       traffic_factor = case_when(  # Adjust for traffic conditions
+         tpep_pickup_hour %in% 7:9 | tpep_pickup_hour %in% 16:19 ~ 1.3,  # Rush hour
+         tpep_pickup_hour %in% 12:14 ~ 1.1,  # Midday
+         tpep_pickup_hour %in% 0:4 ~ 0.8,   # Late night
+         TRUE ~ 1
+       ),
+       adjusted_trip_duration = trip_duration * weather_severity * traffic_factor  # Adjust trip duration
+     )
+```
+
+Estimate Driver Shifts
+```{r}
+driver_shifts <- filtered_trips %>%
+  mutate(
+    shift_id = cumsum(lag(tpep_pickup_datetime, default = first(tpep_pickup_datetime)) > tpep_pickup_datetime - hours(12)),  # New driver if gap > 12h
+    break_flag = ifelse(difftime(tpep_pickup_datetime, lag(tpep_dropoff_datetime, default = first(tpep_dropoff_datetime)), units = "mins") > 60, 1, 0) # New driver if break > 1h
+  )
+```
+
+---
+
+Count Estimated Drivers Per Day
+Group by date and count the number of unique driver shifts, incorporating weather and traffic impacts:
+```{r}
+# Summarize daily driver estimates
+daily_driver_estimates <- driver_shifts %>%
+  mutate(
+    pickup_date = as.Date(tpep_pickup_datetime),
+    is_holiday = as.numeric(as.character(is_holiday))  # Convert factor to numeric
+  ) %>%
+  group_by(pickup_date) %>%
+  summarise(
+    estimated_drivers = n_distinct(shift_id),
+    avg_weather_impact = mean(weather_severity, na.rm = TRUE),
+    avg_traffic_impact = mean(traffic_factor, na.rm = TRUE),
+    holiday_impact = sum(is_holiday, na.rm = TRUE)  
+  )
+
+```
+
+---
+
+### Step 8: View Results
+View the estimated number of drivers per day, along with the impact of weather, traffic, and holidays:
+```{r}
+head(daily_driver_estimates)
+```
+
+
+To better understand trends:
+```{r}
+library(ggplot2)
+
+ggplot(daily_driver_estimates, aes(x = pickup_date, y = estimated_drivers)) +
+  geom_line(color = "blue") +
+  labs(title = "Estimated Number of Drivers Per Day",
+       x = "Date",
+       y = "Estimated Drivers") +
+  theme_minimal()
+```
+
+```{r}
+average_drivers <- mean(daily_driver_estimates$estimated_drivers, na.rm = TRUE)
+average_drivers
+```
+
+---
+
+Explanation of Key Adjustments:
+Weather Severity:
+   - Hot weather (`temp > 30`) and cold weather (`temp < 0`) increase trip duration.
+   - Heavy precipitation (`precip > 10`) and snow (`snow > 0`) also increase trip duration.
+
+Traffic Factor:
+   - Rush hours (7–9 AM and 4–7 PM) increase trip duration.
+   - Late-night hours (12–4 AM) decrease trip duration.
+
+Holiday Impact:
+   - The `is_holiday` column is used to mark days with holidays, which may affect driver availability.
+
+Shift Logic:
+   - A new driver is assumed if there is a gap of more than 12 hours between trips or if a break of more than 1 hour occurs.
+
+---
+
+
+
+## Supply vs. Demand Model
+
+
+Group Trips by Hourly Intervals
+Aggregate trips into hourly buckets to analyze demand patterns. We’ll also ensure that overlapping trips are handled correctly.
+
+```{r}
+# Add an hour column for grouping
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(
+    pickup_hour = floor_date(tpep_pickup_datetime, unit = "hour")
+  )
+
+# Group trips by hour and count total trips per hour
+hourly_trips <- taxicab1_clean %>%
+  group_by(pickup_hour) %>%
+  summarise(
+    total_trips = n(),
+    avg_trip_duration = mean(trip_duration, na.rm = TRUE)  # Average trip duration in minutes
+  )
+```
+
+---
+
+If two trips overlap in time and occur in different locations, they likely belong to different drivers. We’ll filter out overlapping trips to avoid double-counting drivers.
+
+```{r}
+# Identify overlapping trips
+filtered_trips <- taxicab1_clean %>%
+  arrange(tpep_pickup_datetime) %>%
+  mutate(
+    overlapping_driver = ifelse(lag(tpep_dropoff_datetime, default = first(tpep_dropoff_datetime)) > tpep_pickup_datetime & lag(dolocationid, default = first(dolocationid)) != pulocationid, 1, 0)
+  ) %>%
+  filter(overlapping_driver == 0)
+
+# Group filtered trips by hour
+hourly_filtered_trips <- filtered_trips %>%
+  mutate(
+    pickup_hour = floor_date(tpep_pickup_datetime, unit = "hour")
+  ) %>%
+  group_by(pickup_hour) %>%
+  summarise(
+    total_trips = n(),
+    avg_trip_duration = mean(trip_duration, na.rm = TRUE)
+  )
+```
+
+---
+
+Assume Trips per Driver
+Estimate the average number of trips a driver can complete in an hour based on trip duration.
+
+```{r}
+# Assume a driver can work for 50 minutes per hour (allowing 10 minutes for breaks/traffic)
+driver_work_time_per_hour <- 50  # in minutes
+
+# Calculate trips per driver per hour
+hourly_filtered_trips <- hourly_filtered_trips %>%
+  mutate(
+    trips_per_driver = driver_work_time_per_hour / avg_trip_duration
+  )
+```
+
+---
+
+Calculate Estimated Drivers
+Use the formula:
+\[
+\text{Estimated Drivers} = \frac{\text{Total Trips in an Hour}}{\text{Avg Trips per Driver per Hour}}
+\]
+
+```{r}
+hourly_filtered_trips <- hourly_filtered_trips %>%
+  mutate(
+    estimated_drivers = total_trips / trips_per_driver
+  )
+```
+
+---
+
+Adjust for External Factors
+Incorporate weather, holidays, and traffic data to refine the estimate.
+
+```{r}
+Group trips by hour and include weather-related columns
+hourly_filtered_trips <- taxicab1_clean %>%
+  mutate(
+    pickup_hour = floor_date(tpep_pickup_datetime, unit = "hour")
+  ) %>%
+  group_by(pickup_hour) %>%
+  summarise(
+    total_trips = n(),
+    avg_trip_duration = mean(trip_duration, na.rm = TRUE),  # Average trip duration in minutes
+    temp = mean(temp, na.rm = TRUE),  # Average temperature for the hour
+    precip = mean(precip, na.rm = TRUE),  # Average precipitation for the hour
+    snow = mean(snow, na.rm = TRUE),  # Average snowfall for the hour
+    is_holiday = max(as.numeric(as.character(is_holiday)), na.rm = TRUE)  # Holiday flag (1 if any trip in the hour is a holiday)
+  )
+# Assume trips per driver
+driver_work_time_per_hour <- 50  # in minutes
+hourly_filtered_trips <- hourly_filtered_trips %>%
+  mutate(
+    trips_per_driver = driver_work_time_per_hour / avg_trip_duration
+  )
+
+# Calculate estimated drivers
+hourly_filtered_trips <- hourly_filtered_trips %>%
+  mutate(
+    estimated_drivers = total_trips / trips_per_driver
+  )
+
+# Add weather, holiday, and traffic adjustments
+hourly_filtered_trips <- hourly_filtered_trips %>%
+  mutate(
+    weather_severity = case_when(
+      temp > 30 ~ 1.2,  # Hot weather
+      temp < 0 ~ 1.5,   # Cold weather
+      precip > 10 ~ 1.3,  # Heavy precipitation
+      snow > 0 ~ 1.4,   # Snowy conditions
+      TRUE ~ 1          # Normal conditions
+    ),
+    traffic_factor = case_when(
+      hour(pickup_hour) %in% 7:9 | hour(pickup_hour) %in% 16:19 ~ 1.3,  # Rush hour
+      hour(pickup_hour) %in% 12:14 ~ 1.1,  # Midday
+      hour(pickup_hour) %in% 0:4 ~ 0.8,   # Late night
+      TRUE ~ 1
+    ),
+    holiday_impact = ifelse(is_holiday == 1, 1.2, 1)  # Increase demand on holidays
+  )
+
+# Adjust estimated drivers for external factors
+hourly_filtered_trips <- hourly_filtered_trips %>%
+  mutate(
+    adjusted_estimated_drivers = estimated_drivers * weather_severity * traffic_factor * holiday_impact
+  )
+
+```
+
+Summarize Results
+Calculate the average number of drivers across all hours.
+
+```{r}
+average_drivers <- mean(hourly_filtered_trips$adjusted_estimated_drivers, na.rm = TRUE)
+average_drivers
+```
+
+---
+
+Visualize the Results
+Plot the distribution of estimated drivers per hour to understand variability.
+
+```{r}
+ggplot(hourly_filtered_trips, aes(x = adjusted_estimated_drivers)) +
+  geom_histogram(binwidth = 10, fill = "blue", color = "black") +
+  labs(
+    title = "Distribution of Estimated Drivers Per Hour",
+    x = "Number of Drivers",
+    y = "Frequency"
+  ) +
+  theme_minimal()
+```
+
+---
+
+Supply vs. Demand Model
+
+```{r}
+
+# Group trips by hour and calculate total trips and average trip duration
+hourly_trips <- taxicab1_clean %>%
+  mutate(
+    pickup_hour = floor_date(tpep_pickup_datetime, unit = "hour")  # Round pickup time to the nearest hour
+  ) %>%
+  group_by(pickup_hour) %>%
+  summarise(
+    total_trips = n(),  # Total trips in the hour
+    avg_trip_duration = mean(trip_duration, na.rm = TRUE)  # Average trip duration in minutes
+  )
+
+# Assume trips per driver
+# Assume a driver can work for 50 minutes per hour (allowing 10 minutes for breaks/traffic)
+driver_work_time_per_hour <- 50  # in minutes
+
+# Calculate trips per driver
+hourly_trips <- hourly_trips %>%
+  mutate(
+    trips_per_driver = driver_work_time_per_hour / avg_trip_duration
+  )
+
+# Calculate estimated drivers
+hourly_trips <- hourly_trips %>%
+  mutate(
+    estimated_drivers = total_trips / trips_per_driver
+  )
+
+# Calculate the average number of drivers per hour
+average_drivers <- mean(hourly_trips$estimated_drivers, na.rm = TRUE)
+average_drivers
+```
+
+
+
+
+Revenue-Based Estimation
+
+```{r}
+
+# Calculate total revenue
+total_revenue <- sum(taxicab1_clean$revenue, na.rm = TRUE)
+
+# Calculate total costs (fuel + maintenance + driver costs)
+total_costs <- sum(taxicab1_clean$fuel_cost + taxicab1_clean$maintenance_cost + taxicab1_clean$driver_cost, na.rm = TRUE)
+
+# Calculate driver earnings
+driver_earnings <- total_revenue - total_costs
+
+# Calculate the number of unique days in the dataset
+num_days <- length(unique(taxicab1_clean$date_only))
+
+# Estimate average daily earnings per driver
+avg_daily_earnings_per_driver <- driver_earnings / num_days
+
+# Calculate estimated drivers
+estimated_drivers <- total_revenue / avg_daily_earnings_per_driver
+estimated_drivers
+```
+
+
+
+
+## ACTUAL MODEL
+To get a baseline estimate of how many trips are taken every day, we can start by simply counting the number of trips per day without adjusting for overlapping drivers, work schedules, weather, or other factors
+
+```{r}
+# Count the number of trips per day
+daily_trip_counts <- taxicab1_clean %>%
+  group_by(pickup_date) %>%
+  summarise(total_trips = n())
+
+# View the first few rows of daily trip counts
+head(daily_trip_counts)
+```
+
+Let's calculate the average number of trips per day across the dataset
+
+```{r}
+# Compute the average daily trips
+average_daily_trips <- mean(daily_trip_counts$total_trips, na.rm = TRUE)
+
+# Print the result
+average_daily_trips
+```
+
+
+We’ll round pickup times to the nearest minute (or second, depending on granularity) and count the unique trip starts.
+```{r}
+# Convert pickup datetime to minutes precision
+taxicab1_clean <- taxicab1_clean %>%
+  mutate(pickup_minute = floor_date(tpep_pickup_datetime, unit = "minute"))
+
+# Count the number of trips per minute
+trips_per_minute <- taxicab1_clean %>%
+  group_by(pickup_minute) %>%
+  summarise(reduced_trips = n())
+
+# View the first few rows
+head(trips_per_minute)
+```
+
+Now, we sum up the unique trip counts per minute for each day.
+```{r}
+# Convert pickup_minute to Date
+trips_per_minute <- trips_per_minute %>%
+  mutate(pickup_date = as.Date(pickup_minute))
+
+# Sum trips per day (after reduction)
+reduced_daily_trip_counts <- trips_per_minute %>%
+  group_by(pickup_date) %>%
+  summarise(total_reduced_trips = sum(reduced_trips))
+
+# View the daily reduced trips
+head(reduced_daily_trip_counts)
+```
+
+ Add Borough Information to Trips
+ 
+ Let's refine the estimate by dividing trips based on the pickup borough (PU_borough), this will give you a more granular view of where the trips are occurring within the city and how drivers are distributed across different areas
+
+```{r}
+# Group by Pickup Borough and Pickup Minute
+trips_per_borough_minute <- taxicab1_clean %>%
+  mutate(pickup_minute = floor_date(tpep_pickup_datetime, unit = "minute")) %>%
+  group_by(pickup_minute, PU_borough) %>%
+  summarise(reduced_trips_borough = n())
+
+# View the results by borough and pickup minute
+head(trips_per_borough_minute)
+```
+
+
+compute the daily trip counts for each borough, taking into account the reduced number of trips (since they start at the same time).
+```{r}
+# Add date and sum trips per day and borough
+trips_per_borough_minute <- trips_per_borough_minute %>%
+  mutate(pickup_date = as.Date(pickup_minute))
+
+# Summarize the reduced trip count per day and borough
+reduced_daily_trip_borough <- trips_per_borough_minute %>%
+  group_by(pickup_date, PU_borough) %>%
+  summarise(total_reduced_trips_borough = sum(reduced_trips_borough))
+
+# View the results
+head(reduced_daily_trip_borough)
+```
+
+
+First, ensure the data is sorted by pickup_minute.
+```{r}
+# Sort by pickup time
+taxicab1_clean <- taxicab1_clean %>%
+  arrange(pickup_minute)
+```
+
+Let's create a loop that goes through each row of the data, compares times, and removes trips that fall within the same timeframe as a previously counted trip.
+
+```{r}
+# Initialize a list to store indices of counted trips
+counted_trips <- c()
+
+# Create a variable to track the total number of drivers
+total_drivers <- 0
+
+# List of boroughs to loop through
+boroughs <- unique(taxicab1_clean$PU_borough)
+
+# Loop through each borough
+for (borough in boroughs) {
+  # Filter data for the current borough
+  borough_data <- taxicab1_clean[taxicab1_clean$PU_borough == borough, ]
+  
+  # Sort by pickup minute to ensure chronological order
+  borough_data <- borough_data[order(borough_data$pickup_minute), ]
+  
+  # Go through each row in the filtered data
+  for (i in 1:nrow(borough_data)) {
+    # Check if the current trip is already counted
+    if (i %in% counted_trips) next
+    
+    # Start with the first trip
+    current_trip <- borough_data[i, ]
+    
+    # Calculate the end time for the current trip (assuming reduced_trips_borough is the duration of each trip)
+    trip_end_time <- current_trip$pickup_minute + lubridate::minutes(current_trip$reduced_trips_borough)
+    
+    # Count this trip (add to total drivers)
+    total_drivers <- total_drivers + 1
+    
+    # Now, loop through subsequent trips and check if their pickup times are within the same timeframe
+    for (j in (i + 1):nrow(borough_data)) {
+      # If the pickup time of the next trip is within the current trip's timeframe, don't count it
+      if (borough_data[j, "pickup_minute"] <= trip_end_time) {
+        # Mark the overlapping trip as counted
+        counted_trips <- c(counted_trips, j)
+      } else {
+        # If the next trip is outside of the timeframe, stop checking further (no need to check trips after the end of the day)
+        break
+      }
+    }
+  }
+}
+
+# Print the total number of drivers
+print(total_drivers)
+```
+
+
+
+# Let's try using data.table to see if it's faster
+
+
+```{r}
+library(data.table)
+
+# Convert to data.table
+setDT(taxicab1_clean)
+
+# Sort by pickup minute to ensure chronological order
+taxicab1_clean <- taxicab1_clean[order(pickup_minute)]
+
+# Initialize a vector to store the indices of counted trips
+counted_trips <- logical(nrow(taxicab1_clean))
+
+# Create a variable to track the total number of drivers for each borough
+total_drivers_by_borough <- taxicab1_clean[, .(total_drivers = 0), by = PU_borough]
+
+# Loop through each borough and count unique drivers
+for (borough in unique(taxicab1_clean$PU_borough)) {
+  
+  # Filter data for the current borough
+  borough_data <- taxicab1_clean[PU_borough == borough]
+  
+  # Reinitialize the counted_trips for this borough
+  borough_counted_trips <- logical(nrow(borough_data))
+  
+  # Initialize the total drivers for this borough
+  total_drivers_borough <- 0
+  
+  # Loop through each row (trip) for this borough
+  for (i in 1:nrow(borough_data)) {
+    if (borough_counted_trips[i]) next  # Skip this trip if already counted
+    
+    # Get the current trip's pickup time and duration
+    current_trip <- borough_data[i]
+    
+    # Ensure trip_distance is numeric
+    trip_duration <- as.numeric(current_trip$trip_distance)
+    
+    # Calculate the trip's end time
+    trip_end_time <- current_trip$pickup_minute + as.difftime(trip_duration, units = "mins")
+    
+    # Count this trip (add to total drivers)
+    total_drivers_borough <- total_drivers_borough + 1
+    
+    # Mark overlapping trips as counted (those that overlap with the current trip)
+    # Check all subsequent trips
+    overlapping_trips <- which(borough_data$pickup_minute <= trip_end_time & !borough_counted_trips)
+    
+    if (length(overlapping_trips) > 0) {
+      borough_counted_trips[overlapping_trips] <- TRUE
+    }
+  }
+  
+  # Store the total drivers for the current borough
+  total_drivers_by_borough[PU_borough == borough, total_drivers := total_drivers_borough]
+}
+
+# Print the total number of drivers per borough
+print(total_drivers_by_borough)
+```
+
+
+Let's assume that drivers work an average of 4-5 days per week, we will use this assumption to estimate the total number of unique drivers.
+
+ We’ll divide the total driver days by the number of days a driver works in a year
+
+```{r}
+# Sum total drivers for the year
+total_driver_days <- sum(daily_driver_estimates$estimated_drivers, na.rm = TRUE)
+```
+
+
+```{r}
+# Assume drivers work 4 days per week on average
+days_per_week <- 7
+average_days_per_driver_per_year <- (4 / days_per_week) * 365  # Approximate for the whole year
+
+# The data frame `total_drivers_by_borough` contains the total number of drivers per borough
+
+# Sum the total number of drivers across all days and boroughs
+total_driver_days <- sum(total_drivers_by_borough$total_drivers)
+
+# Estimate the total unique drivers by adjusting for the average number of days a driver works in a year
+unique_drivers <- total_driver_days / average_days_per_driver_per_year
+
+# Print the result
+print(unique_drivers)
+```
+
+
+
+
